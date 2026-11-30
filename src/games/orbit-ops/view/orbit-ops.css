@@ -1,0 +1,1197 @@
+/*
+ * ORBIT OPS - the planner (control deck) and the cards over the scene.
+ *
+ * Follows the design language at the top of src/ui/styles/base.css. In short:
+ *  - The deck lies in the game screen's panel, which is already thick glass.
+ *    Everything inside it is a fill, never more glass: --c-fill1 at rest,
+ *    --c-fill2 for buttons, --c-fill3 (and text1) for the selected one. Groups
+ *    are separated by hairlines and space, not by boxes.
+ *  - What floats over the scene (chips, the clue card, the findings, the answer)
+ *    is thick glass with the hairline edge.
+ *  - Colour is meaning: blue (accentText) is the player's selection and what it
+ *    would add, amber (highlight) is sunlight and found clues, green/orange/red
+ *    are status, always next to a word. Gauges are soft white (--c-fill).
+ *  - Type: the system font in sentence case; 17 px semibold for headings, 15 px
+ *    for values and body, 13 px captions in text2. Numbers are tabular.
+ *  - On thick glass: text1, text2 and the meaning colours, never text3. On a fill:
+ *    text1 or text2 only, and only text1 on --c-fill3.
+ *
+ * Colours are tokens only (--c-*); borders and quiet text use the --pm-* tokens,
+ * so high contrast reaches this game by itself. Flat CSS only (no nesting,
+ * :has(), color-mix() or container queries).
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Deck                                                                        */
+/* -------------------------------------------------------------------------- */
+
+/*
+ * The deck sits in the game screen's panel, which gives it the glass, the side
+ * padding, the safe bottom edge and the hairline on top.
+ */
+.pm-oo-deck {
+  --pm-oo-gap: var(--pm-space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--pm-oo-gap);
+  /* With large text the deck may grow; it then scrolls instead of hiding the scene. */
+  max-height: 70vh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--c-text1);
+  pointer-events: auto;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.pm-oo-plan,
+.pm-oo-verdict {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pm-oo-gap);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Sunlight forecast: a fine bar chart, one bar per block                      */
+/* -------------------------------------------------------------------------- */
+
+.pm-oo-timeline {
+  display: flex;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pm-oo-cell {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 0 1px;
+  border-radius: 9px;
+}
+
+/* The block being decided or flown: a lighter column behind its bar and its letter. */
+.pm-oo-cell[data-state="now"] {
+  background: var(--c-fill2);
+}
+
+.pm-oo-cell__track {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: 20px;
+}
+
+/* The bar stands on a short hairline: together the hairlines read as the chart's baseline. */
+.pm-oo-cell__track::after {
+  content: "";
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: 0;
+  height: 1px;
+  background: var(--pm-line);
+}
+
+.pm-oo-cell__sun {
+  display: block;
+  width: 7px;
+  border-radius: 3.5px 3.5px 1px 1px;
+  background: var(--c-highlight);
+}
+
+/* The dark season: a grey bar (its height already tells how little light there is). */
+.pm-oo-cell[data-dark] .pm-oo-cell__sun {
+  background: var(--c-lineStrong);
+}
+
+/* Blocks already flown: a quiet grey bar above the letter of the orbit flown. */
+.pm-oo-cell[data-state="done"] .pm-oo-cell__sun {
+  background: var(--c-fill);
+  opacity: 0.3;
+}
+
+/* Solar conjunction: a small "no signal" mark at the top of the column. */
+.pm-oo-cell__conj {
+  position: absolute;
+  top: -1px;
+  left: 0;
+  right: 0;
+  display: none;
+  justify-content: center;
+  color: var(--c-info);
+}
+
+.pm-oo-cell[data-conj] .pm-oo-cell__conj {
+  display: flex;
+}
+
+/* The orbit flown in a block, or the one selected for this block. */
+.pm-oo-cell__mark {
+  height: 16px;
+  color: var(--pm-text2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 16px;
+  text-align: center;
+}
+
+.pm-oo-cell[data-state="now"] .pm-oo-cell__mark {
+  color: var(--c-text1);
+  font-weight: 600;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Science goals                                                               */
+/* -------------------------------------------------------------------------- */
+
+.pm-oo-goals {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--pm-space-3) var(--pm-space-5);
+  padding-top: var(--pm-oo-gap);
+  border-top: var(--pm-border) solid var(--pm-line);
+}
+
+.pm-oo-goal {
+  --pm-oo-goal-gap: 7px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pm-oo-goal-gap);
+  min-width: 0;
+}
+
+.pm-oo-goal__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.pm-oo-goal__icon,
+.pm-oo-goal__met {
+  display: flex;
+  flex: none;
+  color: var(--pm-text2);
+}
+
+/* A goal at 80% or more: a green check instead of its icon, next to its name. */
+.pm-oo-goal__met {
+  display: none;
+  color: var(--c-good);
+}
+
+.pm-oo-goal[data-met] .pm-oo-goal__icon {
+  display: none;
+}
+
+.pm-oo-goal[data-met] .pm-oo-goal__met {
+  display: flex;
+}
+
+.pm-oo-goal__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--pm-text2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pm-oo-goal__value {
+  flex: none;
+  min-width: 2.6em;
+  color: var(--c-text1);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  text-align: right;
+}
+
+/*
+ * The gauge and, at its end, what the selected orbit would add this block ("+20").
+ * The row is only as tall as the gauge; the small number reaches a few pixels
+ * above and below it, into the space around the row.
+ */
+.pm-oo-goal__row {
+  display: flex;
+  align-items: center;
+  gap: var(--pm-space-2);
+  height: 6px;
+}
+
+.pm-oo-goal__gain {
+  flex: none;
+  min-width: 2.2em;
+  color: var(--c-accentText);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  text-align: right;
+}
+
+.pm-oo-goal__track {
+  position: relative;
+  flex: 1 1 auto;
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--c-fill2);
+  overflow: hidden;
+}
+
+.pm-oo-goal__fill,
+.pm-oo-goal__ghost {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background: var(--c-fill);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+/* What the selected orbit would add: the player's choice, so the blue tint. */
+.pm-oo-goal__ghost {
+  background: var(--c-accentText);
+}
+
+/* The 80% every goal must reach: a fine mark across the gauge. */
+.pm-oo-goal__req {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 80%;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--c-text1);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Orbit buttons                                                               */
+/* -------------------------------------------------------------------------- */
+
+.pm-oo-orbits {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--pm-space-2);
+}
+
+.pm-oo-orbit,
+.pm-oo-story {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  margin: 0;
+  border: var(--pm-border) solid var(--c-clear);
+  border-radius: var(--pm-radius-control);
+  background: var(--c-fill2);
+  color: var(--c-text1);
+  font-family: var(--f-body);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  transition:
+    transform var(--pm-dur-press) var(--pm-ease),
+    background-color var(--pm-dur-leave) var(--pm-ease);
+}
+
+.pm-oo-orbit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 48px;
+  min-height: 64px;
+  padding: 7px 2px 6px;
+}
+
+.pm-oo-orbit:active,
+.pm-oo-story:active {
+  background-color: var(--c-fill3);
+  transform: scale(0.97);
+}
+
+/*
+ * Selected: the lighter fill and stronger words (not colour alone). An orbit
+ * button also turns its preview bars blue; a story card gets a small blue dot.
+ */
+.pm-oo-orbit[aria-pressed="true"],
+.pm-oo-story[aria-pressed="true"] {
+  background: var(--c-fill3);
+}
+
+.pm-oo-orbit__head {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.pm-oo-orbit__letter {
+  font-family: var(--f-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.pm-oo-orbit__km,
+.pm-oo-orbit__job,
+.pm-oo-orbit__state {
+  color: var(--pm-text2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+/* What this orbit would bring this block: one small bar per goal, in goal order. */
+.pm-oo-orbit__spark {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 16px;
+}
+
+.pm-oo-orbit__slot {
+  display: flex;
+  align-items: flex-end;
+  width: 6px;
+  height: 100%;
+  border-bottom: 1px solid var(--pm-line);
+}
+
+.pm-oo-orbit__bar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 2px 2px 0 0;
+  background: var(--c-fill);
+  opacity: 0.6;
+  transform-origin: center bottom;
+  transform: scaleY(0);
+}
+
+/* On the selected orbit the bars are the blue of the "would add" parts on the goal gauges. */
+.pm-oo-orbit[aria-pressed="true"] .pm-oo-orbit__bar {
+  background: var(--c-accentText);
+  opacity: 1;
+}
+
+.pm-oo-orbit__state {
+  display: none;
+  align-items: center;
+  gap: 3px;
+  height: 16px;
+}
+
+.pm-oo-orbit__state-icon {
+  display: flex;
+}
+
+/* The selected orbit's words are stronger. */
+.pm-oo-orbit[aria-pressed="true"] .pm-oo-orbit__km,
+.pm-oo-orbit[aria-pressed="true"] .pm-oo-orbit__job,
+.pm-oo-orbit[aria-pressed="true"] .pm-oo-orbit__state {
+  color: var(--c-text1);
+}
+
+/* Locked or out of reach: the quiet resting fill, a lock (or fuel) icon and the word. */
+.pm-oo-orbit[data-closed] {
+  background: var(--c-fill1);
+}
+
+.pm-oo-orbit[data-closed] .pm-oo-orbit__letter {
+  color: var(--pm-text2);
+}
+
+.pm-oo-orbit[data-closed][aria-pressed="true"] {
+  background: var(--c-fill3);
+}
+
+.pm-oo-orbit[data-closed][aria-pressed="true"] .pm-oo-orbit__letter {
+  color: var(--c-text1);
+}
+
+.pm-oo-orbit[data-closed] .pm-oo-orbit__spark {
+  display: none;
+}
+
+.pm-oo-orbit[data-closed] .pm-oo-orbit__state {
+  display: flex;
+}
+
+/* Where the spacecraft is now: a small spacecraft in front of the preview bars. */
+.pm-oo-orbit__here {
+  display: none;
+  align-self: center;
+  margin-right: 2px;
+  color: var(--pm-text2);
+}
+
+.pm-oo-orbit[aria-pressed="true"] .pm-oo-orbit__here {
+  color: var(--c-text1);
+}
+
+.pm-oo-orbit[data-here] .pm-oo-orbit__here {
+  display: flex;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Verdict                                                                     */
+/* -------------------------------------------------------------------------- */
+
+.pm-oo-verdict__head {
+  margin: 0;
+  line-height: 1.25;
+}
+
+.pm-oo-verdict__prompt {
+  font-family: var(--f-display);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.pm-oo-stories {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pm-space-2);
+}
+
+.pm-oo-story {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 3px;
+  min-height: 56px;
+  padding: 9px 16px;
+  text-align: left;
+}
+
+.pm-oo-story__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.pm-oo-story[aria-pressed="true"] .pm-oo-story__title::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--c-accentText);
+}
+
+.pm-oo-story__support {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--pm-text2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.pm-oo-story[aria-pressed="true"] .pm-oo-story__support {
+  color: var(--c-text1);
+}
+
+.pm-oo-story__icons {
+  display: flex;
+  gap: 4px;
+}
+
+.pm-oo-story__icons:empty {
+  display: none;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Status line and Fly                                                         */
+/* -------------------------------------------------------------------------- */
+
+/*
+ * A short read-out of the choice, and under it an optional note with an icon:
+ * little light (moon), no radio (no signal) or little xenon left (fuel). Two
+ * lines are always reserved, so the deck does not jump as the text changes.
+ */
+.pm-oo-status {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 2.7em;
+  margin: 0;
+  color: var(--c-text1);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.pm-oo-status__note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--pm-text2);
+  font-weight: 400;
+}
+
+.pm-oo-status__icon {
+  display: flex;
+  flex: none;
+  color: var(--pm-text2);
+}
+
+.pm-oo-status__note[data-kind="conjunction"] .pm-oo-status__icon {
+  color: var(--c-info);
+}
+
+.pm-oo-status__note[data-kind="xenon"] .pm-oo-status__icon {
+  color: var(--c-warn);
+}
+
+.pm-oo-fly {
+  position: relative;
+  overflow: hidden;
+}
+
+.pm-oo-fly .pm-button__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The seconds left to choose, at the right end of the button. */
+.pm-oo-fly__time {
+  position: absolute;
+  top: 50%;
+  right: 20px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  line-height: 1;
+  transform: translateY(-50%);
+}
+
+/* The time left: a fine gauge inside the bottom of the button, clear of its round ends. */
+.pm-oo-fly__bar {
+  position: absolute;
+  left: 28px;
+  right: 28px;
+  bottom: 7px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--c-press);
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.pm-oo-fly[data-timed] .pm-oo-fly__bar {
+  visibility: visible;
+}
+
+.pm-oo-fly__left {
+  display: block;
+  height: 100%;
+  background: var(--c-textOnLight);
+  opacity: 0.5;
+  transform-origin: left center;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Narrow phones (320 px): the same deck, a little tighter                     */
+/* -------------------------------------------------------------------------- */
+
+@media (max-width: 359px) {
+  .pm-oo-goals {
+    column-gap: var(--pm-space-4);
+  }
+
+  .pm-oo-orbits {
+    gap: 6px;
+  }
+
+  .pm-oo-orbit {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .pm-oo-orbit__head {
+    gap: 3px;
+  }
+
+  .pm-oo-orbit__letter {
+    font-size: 1.125rem;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Shorter screens: the same deck in three tighter steps, nothing dropped      */
+/* until the very shortest                                                     */
+/* -------------------------------------------------------------------------- */
+
+@media (max-height: 760px) {
+  .pm-oo-deck {
+    --pm-oo-gap: 10px;
+  }
+
+  .pm-oo-orbit {
+    min-height: 60px;
+  }
+}
+
+/* Phones such as 360 x 640 and 320 x 568: the scene needs every pixel it can get. */
+@media (max-height: 680px) {
+  .pm-oo-deck {
+    --pm-oo-gap: var(--pm-space-2);
+  }
+
+  .pm-oo-cell {
+    padding-top: 3px;
+    padding-bottom: 0;
+  }
+
+  .pm-oo-cell__track {
+    height: 15px;
+  }
+
+  .pm-oo-cell__mark {
+    height: 15px;
+    line-height: 15px;
+  }
+
+  /* Space alone separates the goals from the forecast here. */
+  .pm-oo-goals {
+    row-gap: var(--pm-space-2);
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .pm-oo-goal {
+    --pm-oo-goal-gap: 6px;
+  }
+
+  .pm-oo-orbit {
+    min-height: 56px;
+    gap: 2px;
+    padding-top: 5px;
+    padding-bottom: 4px;
+  }
+
+  .pm-oo-orbit__spark,
+  .pm-oo-orbit__state {
+    height: 13px;
+  }
+
+  .pm-oo-stories {
+    gap: 6px;
+  }
+
+  .pm-oo-story {
+    min-height: 48px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  .pm-oo-status {
+    font-size: 0.8125rem;
+    line-height: 1.3;
+  }
+
+  .pm-oo-fly.pm-button {
+    min-height: 48px;
+  }
+
+  .pm-oo-fly__bar {
+    bottom: 6px;
+  }
+}
+
+/* The shortest screens (down to 430 px): no job words. */
+@media (max-height: 520px) {
+  .pm-oo-cell__track {
+    height: 12px;
+  }
+
+  .pm-oo-cell__mark {
+    height: 14px;
+    line-height: 14px;
+  }
+
+  .pm-oo-orbit {
+    min-height: 48px;
+  }
+
+  .pm-oo-orbit__job {
+    display: none;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Over the scene                                                              */
+/* -------------------------------------------------------------------------- */
+
+.pm-oo-overlay {
+  position: absolute;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+  /* What may lie behind the glass here, for the contrast checks: the live scene. */
+  --pm-under: var(--c-under-thick);
+}
+
+/* The months of the block and the share of the surface in sunlight: two small capsules. */
+.pm-oo-chips {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 6px;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--pm-space-2);
+}
+
+/* The shortest scenes leave the chips out (see isCompactScene in scene.ts), and so does the verdict. */
+.pm-oo-overlay[data-compact] .pm-oo-chips,
+.pm-oo-overlay[data-verdict] .pm-oo-chips {
+  display: none;
+}
+
+.pm-oo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 0 12px;
+  border: var(--pm-border) solid var(--pm-line);
+  border-radius: var(--pm-radius-pill);
+  background-color: var(--pm-glass-thick);
+  -webkit-backdrop-filter: var(--pm-blur-thick);
+  backdrop-filter: var(--pm-blur-thick);
+  color: var(--pm-text2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  white-space: nowrap;
+}
+
+.pm-oo-chip--sun {
+  padding-left: 9px;
+}
+
+/* Sunlight is amber; in the dark season the moon stays quiet. */
+.pm-oo-chip__icon {
+  display: flex;
+  color: var(--c-highlight);
+}
+
+.pm-oo-chip--sun[data-dark] .pm-oo-chip__icon {
+  color: var(--pm-text2);
+}
+
+/*
+ * The cards over the scene sit at its top, under the HUD: the mission's toasts
+ * dock at the bottom, just above the deck. Each is a card of thick glass.
+ */
+.pm-oo-banner,
+.pm-oo-clues,
+.pm-oo-truth {
+  position: absolute;
+  top: var(--pm-space-2);
+  left: 12px;
+  right: 12px;
+  /* Never taller than the scene: with large text on a small phone a card scrolls. */
+  max-height: calc(100% - 2 * var(--pm-space-2));
+  margin: 0 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: var(--pm-border) solid var(--pm-line);
+  border-radius: var(--pm-radius-card);
+  background-color: var(--pm-glass-thick);
+  -webkit-backdrop-filter: var(--pm-blur-thick);
+  backdrop-filter: var(--pm-blur-thick);
+  box-shadow: var(--pm-shadow-float);
+}
+
+/*
+ * A clue was found. The card comes in just after the HUD's short "goal reached"
+ * notice has gone (that notice sits in the same place, for 1.6 s).
+ */
+.pm-oo-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--pm-space-3);
+  max-width: 460px;
+  padding: 12px 4px 13px 14px;
+  pointer-events: auto;
+  animation: pm-oo-arrive var(--pm-dur-enter) var(--pm-ease) 1.2s both;
+}
+
+.pm-oo-banner__icon {
+  display: flex;
+  flex: none;
+  margin-top: 1px;
+  color: var(--c-highlight);
+}
+
+/* The finding itself is a button: a tap opens the line that explains it. */
+.pm-oo-banner__body,
+.pm-oo-clue__row {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 48px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--c-text1);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.pm-oo-banner__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* "Why?": the way to the longer explanation, gone once it is open. */
+.pm-oo-more {
+  flex: none;
+  color: var(--c-accentText);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+[aria-expanded="true"] .pm-oo-more {
+  display: none;
+}
+
+.pm-oo-banner__kicker {
+  color: var(--pm-text2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.pm-oo-banner__title {
+  font-family: var(--f-display);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.pm-oo-banner__text {
+  display: none;
+  margin-top: 2px;
+  color: var(--pm-text2);
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+
+.pm-oo-banner__story,
+.pm-oo-clue__story {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  color: var(--c-text1);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.pm-oo-banner__story {
+  margin-top: 2px;
+}
+
+.pm-oo-banner__close {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin: -8px 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--pm-radius-pill);
+  background: none;
+  color: var(--pm-text2);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color var(--pm-dur-press) var(--pm-ease);
+}
+
+.pm-oo-banner__close:active {
+  background-color: var(--c-fill2);
+}
+
+/*
+ * The findings, during the verdict: one row per goal, separated by hairlines. Like
+ * the clue card it waits for the HUD's notice that often opens the verdict.
+ */
+.pm-oo-clues {
+  max-width: 520px;
+  padding: 14px 16px 15px;
+  pointer-events: auto;
+  animation: pm-oo-arrive var(--pm-dur-enter) var(--pm-ease) 1.2s both;
+}
+
+.pm-oo-clues__title {
+  margin: 0 0 var(--pm-space-2);
+  font-family: var(--f-display);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.pm-oo-clues__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pm-oo-clue,
+.pm-oo-clue__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.pm-oo-clue {
+  padding: 4px 0;
+}
+
+/* A missing clue is a plain row: there is nothing more to open. */
+.pm-oo-clue--missing {
+  padding: 8px 0;
+}
+
+.pm-oo-clue__row {
+  padding: 4px 0;
+}
+
+.pm-oo-clue + .pm-oo-clue {
+  border-top: var(--pm-border) solid var(--pm-line);
+}
+
+.pm-oo-clue__icon {
+  display: flex;
+  flex: none;
+  margin-top: 1px;
+  color: var(--c-highlight);
+}
+
+.pm-oo-clue--missing .pm-oo-clue__icon {
+  color: var(--pm-text2);
+}
+
+.pm-oo-clue__body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.pm-oo-clue__title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.pm-oo-clue__text {
+  display: none;
+  color: var(--pm-text2);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.pm-oo-clue--missing .pm-oo-clue__text {
+  display: block;
+}
+
+/* An opened finding shows its explanation. */
+.pm-oo-banner__body[aria-expanded="true"] .pm-oo-banner__text,
+.pm-oo-clue__row[aria-expanded="true"] .pm-oo-clue__text {
+  display: block;
+}
+
+.pm-oo-clues__note {
+  margin: var(--pm-space-1) 0 0;
+  padding-top: 10px;
+  border-top: var(--pm-border) solid var(--pm-line);
+  color: var(--pm-text2);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+/* Phones such as 320 x 568: the cards a little tighter, so the answer fits the short scene. */
+@media (max-height: 680px) {
+  .pm-oo-banner {
+    padding-top: 10px;
+    padding-bottom: 11px;
+  }
+
+  .pm-oo-clues {
+    padding: 11px 14px 12px;
+  }
+
+  .pm-oo-truth {
+    gap: 2px;
+    padding: 10px 14px 12px;
+  }
+
+  .pm-oo-truth__answer {
+    font-size: 1.0625rem;
+    line-height: 1.25;
+  }
+}
+
+/*
+ * The shortest scenes (320 x 568 during the verdict leaves about 145 px): the
+ * answer card keeps the answer and the verdict. The reminder that the real
+ * answer will come from the spacecraft is on the outcome screen moments later.
+ */
+@media (max-height: 600px) {
+  .pm-oo-truth__real {
+    display: none;
+  }
+}
+
+/* The answer of this game, after the verdict. */
+.pm-oo-truth {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  max-width: 460px;
+  padding: 14px 18px 16px;
+  text-align: center;
+  animation: pm-oo-arrive var(--pm-dur-enter) var(--pm-ease) both;
+}
+
+.pm-oo-truth__kicker {
+  color: var(--c-highlight);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.pm-oo-truth__answer {
+  font-family: var(--f-display);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.016em;
+}
+
+/* The player's verdict; a green dot beside it when it fits. */
+.pm-oo-truth__verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--c-text1);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.pm-oo-truth[data-right] .pm-oo-truth__verdict::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c-good);
+}
+
+.pm-oo-truth__real {
+  margin-top: 2px;
+  color: var(--pm-text2);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+@keyframes pm-oo-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* High contrast                                                               */
+/* -------------------------------------------------------------------------- */
+
+/* Every control gets a clear edge; the selected one a strong white edge. */
+.pm-app[data-contrast="high"] .pm-oo-orbit,
+.pm-app[data-contrast="high"] .pm-oo-story {
+  border-color: var(--c-lineStrong);
+}
+
+.pm-app[data-contrast="high"] .pm-oo-orbit[aria-pressed="true"],
+.pm-app[data-contrast="high"] .pm-oo-story[aria-pressed="true"] {
+  border-color: var(--c-text1);
+  box-shadow: inset 0 0 0 1px var(--c-text1);
+}
+
+.pm-app[data-contrast="high"] .pm-oo-cell[data-state="now"] {
+  box-shadow: inset 0 0 0 1px var(--c-text1);
+}
+
+/* A dark track with a strong outline keeps the 80% mark and the preview visible. */
+.pm-app[data-contrast="high"] .pm-oo-goal__track {
+  background: var(--c-surface1);
+  box-shadow: inset 0 0 0 1px var(--c-lineStrong);
+}
+
+.pm-app[data-contrast="high"] .pm-oo-cell__track::after {
+  background: var(--c-lineStrong);
+}
+
+.pm-app[data-contrast="high"] .pm-oo-orbit__slot {
+  border-color: var(--c-lineStrong);
+}
+
+.pm-app[data-contrast="high"] .pm-oo-orbit__bar {
+  opacity: 1;
+}

@@ -1,0 +1,624 @@
+/*
+ * BASE STYLES — reset, design tokens, materials, typography, the stage and its layers.
+ *
+ * THE LOOK is calm and reserved: near-black space, frosted glass for everything
+ * that floats, the system font in sentence case, one quiet blue tint and one warm
+ * highlight. Read this comment before styling anything; the rules are short.
+ *
+ * COLOUR. No style sheet of this project contains a colour value. Every colour is
+ * a custom property that the app root copies from src/content/theme.ts when the
+ * game starts (src/content/theme-css.ts lists them all):
+ *
+ *   --c-text1 / text2 / text3   primary, secondary and caption text
+ *   --c-fill                    the soft white of the primary button and of progress
+ *   --c-textOnLight             text on --c-fill and on the status colours
+ *   --c-accent, --c-accentText  the blue tint: what the player controls or has selected
+ *                               (accentText for words, thin lines and anything in a game)
+ *   --c-highlight               warm amber: the goal, a target, sunlight
+ *   --c-good / warn / bad / info   status, always next to an icon or a word
+ *   --c-fill1 / fill2 / fill3   white washes for controls: resting, button, selected
+ *   --c-<x>-soft                a quiet wash of accent, highlight or a status colour
+ *   --c-hairline(-strong)       the thin light edge of glass and the line between rows
+ *   --c-scrim, --c-shadow, --c-shadow-soft, --c-press, --c-clear
+ *   --c-space0/1/2, --c-surface1/2/3, --c-line, --c-lineStrong   solid backgrounds and lines
+ *
+ * Colour is information, never decoration: blue = yours, amber = the goal, green,
+ * orange and red = status. No gradients of colour, no coloured outlines around
+ * panels, no glows.
+ *
+ * MATERIALS. Anything that floats above the picture is frosted glass. There are
+ * three kinds, and each has a place:
+ *
+ *   thin     cards and tiles lying directly on the dim background of the menus
+ *   regular  sheets and dialogs (always above the scrim)
+ *   thick    chrome over moving content: the HUD and the control deck of a game,
+ *            the bars of the menus, toasts
+ *
+ * A glass element takes three declarations and the shared edge, for example:
+ *
+ *   background-color: var(--pm-glass-thick);
+ *   -webkit-backdrop-filter: var(--pm-blur-thick);
+ *   backdrop-filter: var(--pm-blur-thick);
+ *   border: var(--pm-border) solid var(--pm-line);
+ *
+ * Never write blur() yourself: the --pm-glass-* and --pm-blur-* tokens turn into a
+ * solid colour without blur where the browser cannot blur (Firefox before 103),
+ * when graphics quality is low and in high contrast. Do not put glass inside
+ * glass; controls on a glass panel are fills (--c-fill1/2/3), which cost nothing.
+ *
+ * TEXT ON GLASS is tested for contrast against the brightest picture that may lie
+ * behind each material (MATERIAL_TEXT and FILL_TEXT in theme.ts). In short:
+ * text1 and text2 go anywhere; text3 not on thick glass; coloured words only
+ * directly on glass, never on a fill; on --c-fill3 use text1 only.
+ *
+ * TYPE. The system font, sentence case, never capitals for a whole word, no
+ * letter-spacing tricks. Hierarchy comes from size and weight: use the classes
+ * below (.pm-hero, .pm-title, .pm-heading, .pm-label, .pm-secondary, .pm-caption)
+ * or their sizes. Numbers that change are .pm-num (digits of equal width).
+ *
+ * SHAPE. Spacing is a 4 px grid (--pm-space-*). Corners: 14 px controls, 22 px
+ * cards, 30 px sheets, and a full capsule for buttons and chips. Borders are
+ * var(--pm-border) solid var(--pm-line): one hairline, which the high-contrast
+ * setting makes stronger everywhere at once.
+ *
+ * MOTION is slow and soft (--pm-dur-*, --pm-ease): things fade and slide a few
+ * pixels. Nothing bounces, flashes or pulses for decoration.
+ *
+ * Flat CSS only (no nesting, :has(), container queries or color-mix()): the
+ * oldest supported browsers do not know them.
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Tokens                                                                     */
+/* -------------------------------------------------------------------------- */
+
+:root {
+  /* Spacing: the 4 px grid. The number is the multiple of 4. */
+  --pm-space-1: 4px;
+  --pm-space-2: 8px;
+  --pm-space-3: 12px;
+  --pm-space-4: 16px;
+  --pm-space-5: 20px;
+  --pm-space-6: 24px;
+  --pm-space-8: 32px;
+
+  --pm-radius-control: 14px;
+  --pm-radius-card: 22px;
+  --pm-radius-sheet: 30px;
+  --pm-radius-pill: 999px;
+
+  /* Borders and quieter text. The high-contrast setting overrides these four. */
+  --pm-border: 1px;
+  --pm-line: var(--c-hairline);
+  --pm-text2: var(--c-text2);
+  --pm-text3: var(--c-text3);
+
+  /*
+   * Materials. Solid until the browser has shown that it can blur what is behind
+   * an element (the @supports block below).
+   */
+  --pm-glass-thin: var(--m-thin-solid);
+  --pm-glass-regular: var(--m-regular-solid);
+  --pm-glass-thick: var(--m-thick-solid);
+  --pm-blur-thin: none;
+  --pm-blur-regular: none;
+  --pm-blur-thick: none;
+
+  /* The soft shadow that lifts floating glass off the picture. */
+  --pm-shadow-float: 0 12px 32px var(--c-shadow-soft);
+  --pm-shadow-sheet: 0 -12px 48px var(--c-shadow);
+
+  /* Motion. Mirrored in ui/kit/motion.ts: change both together. */
+  --pm-dur-press: 120ms;
+  --pm-dur-leave: 200ms;
+  --pm-dur-enter: 280ms;
+  --pm-ease: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* Side padding of every screen, and padding that clears notches and home bars. */
+  --pm-gutter: 16px;
+  --pm-pad-top: max(12px, env(safe-area-inset-top, 0px));
+  --pm-pad-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  --pm-pad-left: max(var(--pm-gutter), env(safe-area-inset-left, 0px));
+  --pm-pad-right: max(var(--pm-gutter), env(safe-area-inset-right, 0px));
+
+  /* Height of the top bar of a screen (see .pm-topbar): content scrolls under it. */
+  --pm-topbar-height: calc(var(--pm-pad-top) + 52px);
+
+  /*
+   * Width at the right end of every top bar that must stay free of controls.
+   * Zero normally; 60 px inside the game portal, whose own full-screen button
+   * lies over the top-right corner of our frame (see [data-embedded] below).
+   */
+  --pm-keepout-right: 0px;
+}
+
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  :root {
+    --pm-glass-thin: var(--m-thin);
+    --pm-glass-regular: var(--m-regular);
+    --pm-glass-thick: var(--m-thick);
+    --pm-blur-thin: var(--m-thin-blur);
+    --pm-blur-regular: var(--m-regular-blur);
+    --pm-blur-thick: var(--m-thick-blur);
+  }
+}
+
+@media (min-width: 390px) {
+  :root {
+    --pm-gutter: 20px;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Page                                                                       */
+/* -------------------------------------------------------------------------- */
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  /* The app never scrolls as a page: single screens scroll inside themselves. */
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--c-space0);
+}
+
+html {
+  /* Stops phones from enlarging text by themselves when the device is rotated. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* -------------------------------------------------------------------------- */
+/* App and stage                                                              */
+/* -------------------------------------------------------------------------- */
+
+/*
+ * The app fills the window. `position: fixed; inset: 0` is used instead of
+ * 100vh, which on phones is taller than the visible area while the browser's
+ * toolbar is showing.
+ */
+.pm-app {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  background-color: var(--c-space0);
+  color: var(--c-text1);
+  font-family: var(--f-body);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  /* Game chrome is not for selecting: no text cursor, no long-press menu. */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  cursor: default;
+}
+
+.pm-app *,
+.pm-app *::before,
+.pm-app *::after {
+  box-sizing: border-box;
+}
+
+/*
+ * The `hidden` attribute must always win. Without this rule any class that sets
+ * `display` (flex, grid) would make a hidden element visible again.
+ */
+.pm-app [hidden] {
+  /* biome-ignore lint/complexity/noImportantStyles: `hidden` has to beat every display rule, whatever its specificity */
+  display: none !important;
+}
+
+/*
+ * The stage: a portrait column in which the whole game happens. On phones it is
+ * the screen; on wider windows it is centred and at most 560 px wide.
+ */
+.pm-stage {
+  position: relative;
+  z-index: 1;
+  flex: 0 1 560px;
+  width: 100%;
+  max-width: 560px;
+  height: 100%;
+  overflow: hidden;
+  /* See-through: the star field behind it shows; a game draws its own picture on top. */
+  background: none;
+  /* What may lie behind glass here, for the contrast checks: the dim ambient background. */
+  --pm-under: var(--c-under-thin);
+}
+
+/*
+ * Layers inside the stage, from bottom to top in DOM order: screens, game,
+ * cover (settings), modal, toast, compact card. (The star field lies behind the
+ * stage, see .pm-ambient.) `z-index: 0`
+ * makes each layer keep its children's stacking to itself.
+ */
+.pm-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  /* A layer itself never catches taps; only what is put into it does. */
+  pointer-events: none;
+}
+
+.pm-layer > * {
+  pointer-events: auto;
+}
+
+/* The star field: behind the stage, across the whole window (see ui/app.ts). */
+.pm-ambient {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.pm-layer--compact {
+  background: linear-gradient(180deg, var(--c-space1), var(--c-space2));
+}
+
+/* While the compact card is up, nothing behind it may be reached by Tab or a screen reader. */
+.pm-stage.is-compact > .pm-layer:not(.pm-layer--compact) {
+  visibility: hidden;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Screens                                                                    */
+/* -------------------------------------------------------------------------- */
+
+/* Root of every screen. A flex column: fixed bars plus one .pm-scroll body. */
+.pm-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  /* Screens get the focus from code when they appear; that needs no ring. */
+  outline: none;
+}
+
+.pm-screen.is-entering {
+  animation: pm-rise-in var(--pm-dur-enter) var(--pm-ease) both;
+}
+
+.pm-screen.is-leaving {
+  animation: pm-sink-out var(--pm-dur-leave) var(--pm-ease) both;
+  pointer-events: none;
+}
+
+/* A screen that is covered by another one: kept alive, but out of sight and out of the Tab order. */
+.pm-screen.is-parked {
+  visibility: hidden;
+}
+
+@keyframes pm-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pm-sink-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes pm-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/*
+ * Top bar of a screen: back or pause button on the LEFT, title after it. The
+ * right end stays empty inside the portal (see --pm-keepout-right). It is a
+ * strip of thick glass, and the body of the screen scrolls underneath it.
+ */
+.pm-topbar {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--pm-space-2);
+  height: var(--pm-topbar-height);
+  padding: var(--pm-pad-top) max(var(--pm-pad-right), var(--pm-keepout-right)) 0
+    calc(var(--pm-pad-left) - 6px);
+  border-bottom: var(--pm-border) solid var(--pm-line);
+  background-color: var(--pm-glass-thick);
+  -webkit-backdrop-filter: var(--pm-blur-thick);
+  backdrop-filter: var(--pm-blur-thick);
+  --pm-under: var(--c-under-thick);
+}
+
+/* The part of a screen that scrolls when its content does not fit. */
+.pm-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-line) var(--c-clear);
+}
+
+/* Directly after a top bar the body reaches up underneath it, so content blurs as it leaves. */
+.pm-topbar + .pm-scroll {
+  margin-top: calc(-1 * var(--pm-topbar-height));
+  padding-top: var(--pm-topbar-height);
+  scroll-padding-top: var(--pm-topbar-height);
+}
+
+/*
+ * Soft edges: kit/scroll.ts sets data-more while there is more content above
+ * and/or below, and the cut-off edge then fades out over 24 px. The mask only
+ * uses the opacity of its two colours (one solid, one see-through).
+ */
+.pm-scroll[data-more="down"] {
+  -webkit-mask-image: linear-gradient(180deg, var(--c-space0) calc(100% - 24px), var(--c-clear));
+  mask-image: linear-gradient(180deg, var(--c-space0) calc(100% - 24px), var(--c-clear));
+}
+
+.pm-scroll[data-more="up"] {
+  -webkit-mask-image: linear-gradient(180deg, var(--c-clear), var(--c-space0) 24px);
+  mask-image: linear-gradient(180deg, var(--c-clear), var(--c-space0) 24px);
+}
+
+.pm-scroll[data-more="both"] {
+  -webkit-mask-image: linear-gradient(
+    180deg,
+    var(--c-clear),
+    var(--c-space0) 24px,
+    var(--c-space0) calc(100% - 24px),
+    var(--c-clear)
+  );
+  mask-image: linear-gradient(
+    180deg,
+    var(--c-clear),
+    var(--c-space0) 24px,
+    var(--c-space0) calc(100% - 24px),
+    var(--c-clear)
+  );
+}
+
+/*
+ * Under a glass top bar, content that scrolls beneath it fades to a quarter of
+ * its strength (--c-shadow-soft is only used for its opacity, 28 %), over the
+ * 24 px around the bar's bottom edge: the bar still has something to blur, and
+ * where a browser cannot blur (some Firefox set-ups) no text reads through it.
+ */
+.pm-topbar + .pm-scroll[data-more="up"] {
+  -webkit-mask-image: linear-gradient(
+    180deg,
+    var(--c-shadow-soft) calc(var(--pm-topbar-height) - 12px),
+    var(--c-space0) calc(var(--pm-topbar-height) + 12px)
+  );
+  mask-image: linear-gradient(
+    180deg,
+    var(--c-shadow-soft) calc(var(--pm-topbar-height) - 12px),
+    var(--c-space0) calc(var(--pm-topbar-height) + 12px)
+  );
+}
+
+.pm-topbar + .pm-scroll[data-more="both"] {
+  -webkit-mask-image: linear-gradient(
+    180deg,
+    var(--c-shadow-soft) calc(var(--pm-topbar-height) - 12px),
+    var(--c-space0) calc(var(--pm-topbar-height) + 12px),
+    var(--c-space0) calc(100% - 24px),
+    var(--c-clear)
+  );
+  mask-image: linear-gradient(
+    180deg,
+    var(--c-shadow-soft) calc(var(--pm-topbar-height) - 12px),
+    var(--c-space0) calc(var(--pm-topbar-height) + 12px),
+    var(--c-space0) calc(100% - 24px),
+    var(--c-clear)
+  );
+}
+
+/* Padded column for the content of a screen: side gutters, safe bottom edge, 12 px between blocks. */
+.pm-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pm-space-3);
+  padding: var(--pm-space-4) var(--pm-pad-right) var(--pm-pad-bottom) var(--pm-pad-left);
+}
+
+/* Inside the game portal's frame, on windows where the stage reaches the frame's corner. */
+@media (max-width: 679px) {
+  .pm-app[data-embedded] {
+    --pm-keepout-right: 60px;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Typography                                                                 */
+/* -------------------------------------------------------------------------- */
+
+/* The big title of the main menu. */
+.pm-hero {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: 2.125rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.022em;
+}
+
+/* Title of a screen or a sheet. */
+.pm-title {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.016em;
+}
+
+/* A title in a top bar stays on one line. */
+.pm-topbar .pm-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Heading inside a screen or card. */
+.pm-heading {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+/* Small quiet words above or beside things: field names, phases, units. */
+.pm-label {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--pm-text2);
+}
+
+.pm-body {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+.pm-secondary {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--pm-text2);
+}
+
+/* The smallest text there is. Never go below this size. */
+.pm-caption {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--pm-text3);
+}
+
+/* Numbers that change: every digit has the same width, so nothing jumps. */
+.pm-num {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+/* Reading text (facts, briefings, credits) may be selected and copied. */
+.pm-selectable {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+  cursor: auto;
+}
+
+/* Present for screen readers, invisible on screen. */
+.pm-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Focus ring                                                                 */
+/* -------------------------------------------------------------------------- */
+
+/* Shown for keyboard focus only (:focus-visible), never after a tap or click. */
+.pm-app :focus {
+  outline: none;
+}
+
+.pm-app :focus-visible {
+  outline: 3px solid var(--c-focus);
+  outline-offset: 2px;
+}
+
+/* Screens and dialogs receive the focus from code as a starting point; they are not controls. */
+.pm-app .pm-screen:focus-visible,
+.pm-app .pm-dialog:focus-visible {
+  outline: none;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Settings that change the look                                              */
+/* -------------------------------------------------------------------------- */
+
+/*
+ * Low graphics quality: glass becomes a plain panel. Blurring what is behind an
+ * element is the most expensive thing these styles ask of a phone.
+ */
+.pm-app[data-quality="low"] {
+  --pm-glass-thin: var(--m-thin-solid);
+  --pm-glass-regular: var(--m-regular-solid);
+  --pm-glass-thick: var(--m-thick-solid);
+  --pm-blur-thin: none;
+  --pm-blur-regular: none;
+  --pm-blur-thick: none;
+}
+
+/* High contrast: nothing see-through, stronger and thicker borders, no dimmed text. */
+.pm-app[data-contrast="high"] {
+  --pm-border: 2px;
+  --pm-line: var(--c-lineStrong);
+  --pm-text2: var(--c-text1);
+  --pm-text3: var(--c-text1);
+  --pm-glass-thin: var(--c-surface1);
+  --pm-glass-regular: var(--c-surface1);
+  --pm-glass-thick: var(--c-space0);
+  --pm-blur-thin: none;
+  --pm-blur-regular: none;
+  --pm-blur-thick: none;
+}
+
+/*
+ * Reduced motion: every transition becomes an instant change of state. The
+ * `!important` is deliberate: it is the one rule that must win over any
+ * animation a screen or a mini-game adds later.
+ */
+.pm-app[data-motion="reduced"] *,
+.pm-app[data-motion="reduced"] *::before,
+.pm-app[data-motion="reduced"] *::after {
+  /* biome-ignore lint/complexity/noImportantStyles: reduced motion has to beat every animation added anywhere */
+  animation: none !important;
+  /* biome-ignore lint/complexity/noImportantStyles: see above */
+  transition: none !important;
+  /* biome-ignore lint/complexity/noImportantStyles: see above */
+  scroll-behavior: auto !important;
+}

@@ -1,0 +1,593 @@
+/*
+ * MAIN MENU and COMPACT CARD.
+ *
+ * The menu is one scrolling column (title, mission cards, credits link) with a
+ * bar of thick glass floating over its bottom edge: the column scrolls
+ * underneath the bar and blurs as it passes.
+ *
+ * It has four density steps, chosen by the height of the window, so that the
+ * four mission cards fit without scrolling wherever that is possible:
+ *
+ *   compact  under 780 px   what a phone browser leaves below its toolbars
+ *                           (360 x 640): smaller pictures, tighter cards; below
+ *                           680 px the subtitle gives its line to the cards
+ *   regular  780 to 879 px  for example 360 x 800 and 390 x 844
+ *   roomy    880 px and up  tall phones (414 x 896): more air, and the tags line
+ *   large    1000 px and up tablets and desktop windows
+ *
+ * The steps change sizes and spacing through the custom properties at the top
+ * of .pm-menu and never push text below the minimum sizes of base.css.
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Main menu                                                                  */
+/* -------------------------------------------------------------------------- */
+
+.pm-menu {
+  --pm-menu-art: 72px;
+  --pm-menu-card-pad: 12px;
+  --pm-menu-gap: 10px;
+  --pm-menu-card-title: 1.1875rem;
+  --pm-menu-medal: 24px;
+  /* Height of the floating bar, and of the gap it keeps from the bottom edge. */
+  --pm-menu-bar: 64px;
+}
+
+/* --- The scrolling column --------------------------------------------------- */
+
+.pm-menu__body {
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--pm-pad-right) calc(var(--pm-pad-bottom) + var(--pm-menu-bar) + var(--pm-space-4))
+    var(--pm-pad-left);
+  scroll-padding-bottom: calc(var(--pm-pad-bottom) + var(--pm-menu-bar) + var(--pm-space-4));
+}
+
+/*
+ * Content that passes under the floating bar fades to a quarter of its strength
+ * (--c-shadow-soft is only used here for its opacity, 28 %), over the 24 px
+ * around the bar's top edge. The glass still has something to blur, and where a
+ * browser cannot blur (some Firefox set-ups) no text reads through the bar.
+ */
+.pm-menu__body[data-more="down"],
+.pm-menu__body[data-more="both"] {
+  /* Distance of the bar's top edge from the bottom of the column. */
+  --pm-menu-edge: calc(var(--pm-pad-bottom) + var(--pm-menu-bar));
+}
+
+.pm-menu__body[data-more="down"] {
+  -webkit-mask-image: linear-gradient(
+    180deg,
+    var(--c-space0) calc(100% - var(--pm-menu-edge) - 12px),
+    var(--c-shadow-soft) calc(100% - var(--pm-menu-edge) + 12px)
+  );
+  mask-image: linear-gradient(
+    180deg,
+    var(--c-space0) calc(100% - var(--pm-menu-edge) - 12px),
+    var(--c-shadow-soft) calc(100% - var(--pm-menu-edge) + 12px)
+  );
+}
+
+.pm-menu__body[data-more="both"] {
+  -webkit-mask-image: linear-gradient(
+    180deg,
+    var(--c-clear),
+    var(--c-space0) 24px,
+    var(--c-space0) calc(100% - var(--pm-menu-edge) - 12px),
+    var(--c-shadow-soft) calc(100% - var(--pm-menu-edge) + 12px)
+  );
+  mask-image: linear-gradient(
+    180deg,
+    var(--c-clear),
+    var(--c-space0) 24px,
+    var(--c-space0) calc(100% - var(--pm-menu-edge) - 12px),
+    var(--c-shadow-soft) calc(100% - var(--pm-menu-edge) + 12px)
+  );
+}
+
+/* --- Title lock-up -------------------------------------------------------- */
+
+.pm-menu__hero {
+  position: relative;
+  flex: none;
+  padding: calc(var(--pm-pad-top) + var(--pm-space-2)) 0 var(--pm-space-5);
+}
+
+.pm-menu__lockup {
+  display: grid;
+  gap: var(--pm-space-2);
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+/* The small word above the title; as tall as the medal tally beside it. */
+.pm-menu__kicker {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  color: var(--pm-text2);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.pm-menu__title {
+  display: block;
+}
+
+/* The medal tally: a quiet capsule in the top-right corner (left of the portal's button). */
+.pm-menu__tally {
+  position: absolute;
+  top: calc(var(--pm-pad-top) + var(--pm-space-2));
+  right: max(0px, calc(var(--pm-keepout-right) - var(--pm-pad-right)));
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  margin: 0;
+  padding: 0 12px 0 9px;
+  border-radius: var(--pm-radius-pill);
+  background: var(--c-fill2);
+  color: var(--pm-text2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.pm-menu__tally .pm-icon {
+  color: var(--c-highlight);
+}
+
+.pm-menu__subtitle {
+  max-width: 30em;
+  margin: var(--pm-space-2) 0 0;
+  color: var(--pm-text2);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.pm-menu__hint {
+  flex: none;
+  margin: calc(-1 * var(--pm-space-2)) 0 var(--pm-space-3);
+  color: var(--pm-text3);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+/* --- Mission cards -------------------------------------------------------- */
+
+.pm-menu__list {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pm-menu-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pm-menu__item {
+  display: flex;
+  min-width: 0;
+}
+
+/* A card lies directly on the dim background: thin glass. */
+.pm-mission {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: stretch;
+  gap: var(--pm-space-3);
+  min-width: 0;
+  margin: 0;
+  padding: var(--pm-menu-card-pad);
+  border: var(--pm-border) solid var(--pm-line);
+  border-radius: var(--pm-radius-card);
+  background-color: var(--pm-glass-thin);
+  -webkit-backdrop-filter: var(--pm-blur-thin);
+  backdrop-filter: var(--pm-blur-thin);
+  color: var(--c-text1);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    transform var(--pm-dur-press) var(--pm-ease),
+    box-shadow var(--pm-dur-press) var(--pm-ease);
+}
+
+/* Hover and press lay a faint white wash over the whole card. */
+@media (hover: hover) {
+  .pm-mission:hover {
+    box-shadow: inset 0 0 0 100vmax var(--c-fill1);
+  }
+}
+
+.pm-mission:active {
+  box-shadow: inset 0 0 0 100vmax var(--c-fill2);
+  transform: scale(0.985);
+}
+
+/* Left column: the picture, and the playing time on the card's bottom line. */
+.pm-mission__aside {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  width: var(--pm-menu-art);
+}
+
+.pm-mission__art {
+  display: block;
+  width: var(--pm-menu-art);
+  height: var(--pm-menu-art);
+  border: var(--pm-border) solid var(--pm-line);
+  border-radius: var(--pm-radius-control);
+  background: var(--c-space1);
+}
+
+.pm-mission__time,
+.pm-mission__tags,
+.pm-mission__phase {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.pm-mission__time {
+  color: var(--pm-text3);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.pm-mission__main {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 1px 2px 0 0;
+}
+
+.pm-mission__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--pm-space-2);
+}
+
+.pm-mission__names {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.pm-mission__phase {
+  color: var(--pm-text3);
+}
+
+.pm-mission__title {
+  font-family: var(--f-display);
+  font-size: var(--pm-menu-card-title);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.014em;
+}
+
+/* Right end of the first lines: the medal, and the best score under it. */
+.pm-mission__record {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+/* The medal picture carries a size of its own; the density steps decide here. */
+.pm-mission__record .pm-medal {
+  width: var(--pm-menu-medal);
+  height: var(--pm-menu-medal);
+}
+
+.pm-mission__best {
+  color: var(--pm-text2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  line-height: 1.1;
+}
+
+.pm-mission__tagline {
+  margin-top: 5px;
+  color: var(--pm-text2);
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+
+/*
+ * The tags line needs a row of its own, which only tall screens can afford (see
+ * "roomy" below). Screen readers get the tags on every screen. It sits on the
+ * card's bottom line, level with the playing time.
+ */
+.pm-mission__tags {
+  display: none;
+  margin-top: auto;
+  padding-top: var(--pm-space-1);
+  color: var(--pm-text3);
+}
+
+/* --- End of the column: storage note and credits link --------------------- */
+
+.pm-menu__extras {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: var(--pm-space-3);
+  min-height: 48px;
+  margin-top: var(--pm-space-2);
+}
+
+.pm-menu__storage {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--pm-text3);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.pm-menu__storage .pm-icon {
+  color: var(--c-lineStrong);
+}
+
+.pm-menu__about {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: none;
+  min-width: 48px;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 var(--pm-space-3);
+  border: 0;
+  border-radius: var(--pm-radius-pill);
+  background: none;
+  color: var(--pm-text2);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color var(--pm-dur-press) var(--pm-ease);
+}
+
+@media (hover: hover) {
+  .pm-menu__about:hover {
+    color: var(--c-text1);
+  }
+}
+
+.pm-menu__about:active {
+  color: var(--c-text1);
+}
+
+/* --- The floating bar ------------------------------------------------------ */
+
+/* The footer itself is only a place: touches outside the bar reach the column below. */
+.pm-menu__footer {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0 var(--pm-pad-right) var(--pm-pad-bottom) var(--pm-pad-left);
+  pointer-events: none;
+}
+
+.pm-menu__nav {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--pm-space-1);
+  max-width: 420px;
+  height: var(--pm-menu-bar);
+  margin: 0 auto;
+  padding: var(--pm-space-1);
+  border: var(--pm-border) solid var(--pm-line);
+  border-radius: calc(var(--pm-menu-bar) / 2);
+  background-color: var(--pm-glass-thick);
+  -webkit-backdrop-filter: var(--pm-blur-thick);
+  backdrop-filter: var(--pm-blur-thick);
+  box-shadow: var(--pm-shadow-float);
+  pointer-events: auto;
+  --pm-under: var(--c-under-thick);
+}
+
+.pm-menu__nav .pm-button--stacked {
+  min-height: 0;
+  height: 100%;
+  border-radius: calc(var(--pm-menu-bar) / 2 - var(--pm-space-1));
+  background: none;
+}
+
+.pm-menu__nav .pm-button--stacked:active {
+  background-color: var(--c-fill2);
+}
+
+@media (hover: hover) {
+  .pm-menu__nav .pm-button--stacked:hover {
+    background-color: var(--c-fill1);
+  }
+}
+
+/* --- Density: compact ----------------------------------------------------- */
+
+@media (max-height: 779px) {
+  .pm-menu {
+    --pm-menu-art: 60px;
+    --pm-menu-card-pad: 10px;
+    --pm-menu-gap: 8px;
+    --pm-menu-card-title: 1.0625rem;
+    --pm-menu-bar: 60px;
+  }
+
+  .pm-menu__hero {
+    padding-top: max(var(--pm-space-2), env(safe-area-inset-top, 0px));
+    padding-bottom: var(--pm-space-3);
+  }
+
+  .pm-menu__tally {
+    top: max(var(--pm-space-2), env(safe-area-inset-top, 0px));
+  }
+
+  .pm-menu__title {
+    font-size: 1.75rem;
+  }
+
+  .pm-menu__lockup {
+    gap: var(--pm-space-1);
+  }
+
+  .pm-mission__tagline {
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+}
+
+@media (max-height: 679px) {
+  .pm-menu__subtitle {
+    display: none;
+  }
+}
+
+/* --- Density: roomy ------------------------------------------------------- */
+
+@media (min-height: 830px) {
+  .pm-menu {
+    --pm-menu-art: 80px;
+    --pm-menu-card-pad: 14px;
+    --pm-menu-gap: 12px;
+  }
+}
+
+@media (min-height: 880px) {
+  .pm-menu__hero {
+    padding-top: calc(var(--pm-pad-top) + var(--pm-space-4));
+    padding-bottom: var(--pm-space-6);
+  }
+
+  .pm-menu__tally {
+    top: calc(var(--pm-pad-top) + var(--pm-space-4));
+  }
+
+  .pm-mission__tags {
+    display: block;
+  }
+}
+
+/* --- Density: large ------------------------------------------------------- */
+
+@media (min-height: 1000px) {
+  .pm-menu {
+    --pm-menu-art: 104px;
+    --pm-menu-card-pad: 16px;
+    --pm-menu-gap: 14px;
+    --pm-menu-card-title: 1.375rem;
+    --pm-menu-medal: 30px;
+  }
+
+  .pm-mission {
+    gap: var(--pm-space-4);
+  }
+
+  .pm-mission__tagline {
+    font-size: 1rem;
+  }
+}
+
+/* --- Inside the game portal ----------------------------------------------- */
+
+/*
+ * The portal's full-screen button covers the top-right 60 x 60 px. The medal
+ * tally already stops before it (see .pm-menu__tally); a title that is too long
+ * for the narrower line wraps and continues below the button.
+ */
+@media (max-width: 679px) {
+  .pm-app[data-embedded] .pm-menu__kicker {
+    padding-right: calc(var(--pm-keepout-right) - var(--pm-pad-right));
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Compact card                                                               */
+/* -------------------------------------------------------------------------- */
+
+.pm-compact {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--pm-space-4);
+}
+
+.pm-compact__card {
+  display: flex;
+  align-items: center;
+  gap: var(--pm-space-3);
+  max-width: 288px;
+}
+
+.pm-compact__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--c-fill2);
+  color: var(--c-text1);
+}
+
+.pm-compact__text {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+/*
+ * The arrow ends just left of the portal's button (which covers the corner's
+ * 60 x 60 px, with its centre 34 px below the top edge) and starts above the
+ * sentence, even in a frame that is only 200 px high.
+ *
+ * `position: fixed` measures from the corner of the frame, not of the stage: in
+ * a wide frame (the portal on a desktop) the stage is a column in the middle
+ * while the button is still in the frame's corner.
+ */
+.pm-compact__arrow {
+  position: fixed;
+  top: 16px;
+  right: 62px;
+  overflow: visible;
+}
+
+.pm-compact__arc,
+.pm-compact__head {
+  fill: none;
+  stroke: var(--c-accentText);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pm-compact__arc {
+  stroke-dasharray: 1 6;
+}

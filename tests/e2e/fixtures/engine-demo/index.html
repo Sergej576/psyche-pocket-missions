@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <title>Engine demo (test fixture)</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #000;
+        /* No rubber-band scrolling or pull-to-refresh while a finger drags on the game. */
+        overscroll-behavior: none;
+      }
+      /*
+        The canvas gets its size from CSS (the Surface requires that) and fills the page.
+        touch-action: none is what PointerSource requires: without it the browser keeps
+        drags for scrolling and cancels the pointer after a few pixels.
+      */
+      #stage {
+        position: fixed;
+        inset: 0;
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+        outline: none;
+      }
+      /*
+        Invisible ruler for the notch and home-indicator insets. The engine's Surface does
+        not read env(safe-area-inset-*) itself, so demo.ts measures this element's padding.
+      */
+      #notch-probe {
+        position: fixed;
+        top: 0;
+        left: 0;
+        visibility: hidden;
+        pointer-events: none;
+        padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+          env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+      }
+    </style>
+  </head>
+  <body>
+    <!--
+      ENGINE DEMO: one small, complete scene built only from src/engine. It is the
+      fixture of tests/e2e/engine.spec.ts and can also be opened by hand:
+
+        npm run dev, then /tests/e2e/fixtures/engine-demo/index.html
+        ?autostart=0   do not start the loop (tests step it with __demo.advance)
+        ?seed=123      another ball
+
+      Tap for a burst, drag for a trail. Space bursts at the ball, P pauses,
+      M switches the music, arrow keys push the stars.
+    -->
+    <canvas id="stage" tabindex="0">The engine demo needs a browser with canvas support.</canvas>
+    <div id="notch-probe"></div>
+    <script type="module" src="./demo.ts"></script>
+  </body>
+</html>

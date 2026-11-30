@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Art gallery (test fixture)</title>
+    <style>
+      /* The colours come from the theme tokens: gallery.ts sets these custom properties. */
+      html,
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text2);
+        font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      }
+      main {
+        width: 1200px;
+        margin: 0 auto;
+        padding: 8px 0 40px;
+      }
+      h1 {
+        margin: 8px 16px 0;
+        font-size: 20px;
+        color: var(--text1);
+      }
+      p {
+        margin: 2px 16px 8px;
+      }
+      section {
+        margin: 0 0 6px;
+      }
+      h2 {
+        margin: 10px 16px 4px;
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--text1);
+      }
+      canvas {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="gallery">
+      <h1>Shared art library: gallery</h1>
+      <p>
+        Test fixture for <code>src/content/art</code>. Every picture below is drawn by code. Used
+        for visual review and for timing the draw functions (<code>window.__gallery</code>).
+      </p>
+    </main>
+    <script type="module" src="./gallery.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,1135 @@
+/*
+ * KIT STYLES — the looks of the components in ui/kit.
+ *
+ * Shared rules for every control:
+ *  - at least 48 x 48 px to touch, with 8 px between neighbours;
+ *  - a control is a fill, not an outline: a quiet white wash (--c-fill2) that
+ *    gets a little stronger when pressed or selected (--c-fill3). The one
+ *    primary action of a view is the soft white capsule (--c-fill);
+ *  - pressed state: slightly dimmed and a touch smaller, in 120 ms;
+ *  - disabled (aria-disabled="true"): 40 % opacity and a "not allowed" cursor;
+ *  - keyboard focus ring: defined once in base.css.
+ * Colours, materials and layout tokens are explained at the top of base.css.
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Icon                                                                       */
+/* -------------------------------------------------------------------------- */
+
+.pm-icon {
+  display: block;
+  flex: none;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Button                                                                     */
+/* -------------------------------------------------------------------------- */
+
+.pm-button,
+.pm-icon-button {
+  -webkit-appearance: none;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  border: var(--pm-border) solid var(--c-clear);
+  border-radius: var(--pm-radius-pill);
+  background: var(--c-fill2);
+  color: var(--c-text1);
+  cursor: pointer;
+  /* Removes the 300 ms tap delay and the double-tap zoom on controls. */
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  transition:
+    transform var(--pm-dur-press) var(--pm-ease),
+    opacity var(--pm-dur-press) var(--pm-ease),
+    background-color var(--pm-dur-press) var(--pm-ease);
+}
+
+.pm-button {
+  gap: var(--pm-space-2);
+  min-width: 48px;
+  min-height: 50px;
+  padding: var(--pm-space-2) 22px;
+  font-family: var(--f-body);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  text-align: center;
+}
+
+.pm-button--sm {
+  min-height: 48px;
+  padding: var(--pm-space-1) var(--pm-space-4);
+  font-size: 0.9375rem;
+}
+
+.pm-button--lg {
+  min-height: 56px;
+  padding: var(--pm-space-2) 28px;
+  font-size: 1.125rem;
+}
+
+.pm-button--block {
+  display: flex;
+  width: 100%;
+}
+
+/* Icon above the label, for the equal buttons of a bottom bar. */
+.pm-button--stacked {
+  flex-direction: column;
+  gap: 3px;
+  min-height: 56px;
+  padding: var(--pm-space-2) var(--pm-space-1);
+  border-radius: var(--pm-radius-control);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+/* The one main action of a view. */
+.pm-button--primary {
+  background: var(--c-fill);
+  color: var(--c-textOnLight);
+}
+
+/* Destructive: a soft red wash with white words; an icon in the button turns red. */
+.pm-button--danger {
+  background: var(--c-bad-soft);
+  color: var(--c-text1);
+}
+
+.pm-button--danger .pm-icon {
+  color: var(--c-bad);
+}
+
+.pm-button--ghost,
+.pm-icon-button--ghost {
+  background: none;
+}
+
+.pm-icon-button {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+}
+
+/* .is-held is set by bindHold() for as long as a game button is held down. */
+.pm-button:active,
+.pm-icon-button:active,
+.pm-button.is-held,
+.pm-icon-button.is-held {
+  background-color: var(--c-fill3);
+  transform: scale(0.97);
+}
+
+.pm-button--ghost:active,
+.pm-icon-button--ghost:active,
+.pm-button--ghost.is-held,
+.pm-icon-button--ghost.is-held {
+  background-color: var(--c-fill2);
+}
+
+/* The light primary button darkens instead: the huge inset shadow veils the whole button. */
+.pm-button--primary:active,
+.pm-button--primary.is-held {
+  background-color: var(--c-fill);
+  box-shadow: inset 0 0 0 100vmax var(--c-press);
+}
+
+/* The destructive button keeps its red wash and lightens a little. */
+.pm-button--danger:active,
+.pm-button--danger.is-held {
+  background-color: var(--c-bad-soft);
+  box-shadow: inset 0 0 0 100vmax var(--c-fill1);
+}
+
+@media (hover: hover) {
+  .pm-button--secondary:hover,
+  .pm-icon-button--surface:hover {
+    background-color: var(--c-fill3);
+  }
+
+  .pm-button--ghost:hover,
+  .pm-icon-button--ghost:hover {
+    background-color: var(--c-fill1);
+  }
+}
+
+.pm-button[aria-disabled="true"],
+.pm-icon-button[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Card and chip                                                              */
+/* -------------------------------------------------------------------------- */
+
+/* A card lies directly on the background of a menu: thin glass. */
+.pm-card {
+  padding: var(--pm-space-4);
+  border: var(--pm-border) solid var(--pm-line);
+  border-radius: var(--pm-radius-card);
+  background-color: var(--pm-glass-thin);
+  -webkit-backdrop-filter: var(--pm-blur-thin);
+  backdrop-filter: var(--pm-blur-thin);
+}
+
+.pm-card--flush {
+  padding: 0;
+}
+
+/* A small capsule with a short label. A toned chip keeps white words and gets a coloured dot. */
+.pm-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 0 10px;
+  border-radius: var(--pm-radius-pill);
+  background: var(--c-fill2);
+  color: var(--pm-text2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.pm-chip--accent,
+.pm-chip--good,
+.pm-chip--warn,
+.pm-chip--bad,
+.pm-chip--info {
+  color: var(--c-text1);
+}
+
+.pm-chip--accent::before,
+.pm-chip--good::before,
+.pm-chip--warn::before,
+.pm-chip--bad::before,
+.pm-chip--info::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--c-accentText);
+}
+
+.pm-chip--good::before {
+  background: var(--c-good);
+}
+
+.pm-chip--warn::before {
+  background: var(--c-warn);
+}
+
+.pm-chip--bad::before {
+  background: var(--c-bad);
+}
+
+.pm-chip--info::before {
+  background: var(--c-info);
+}
+
+/* A chip with an icon needs no dot: the icon takes the colour. */
+.pm-chip--icon::before {
+  display: none;
+}
+
+.pm-chip--accent > .pm-icon {
+  color: var(--c-accentText);
+}
+
+.pm-chip--good > .pm-icon {
+  color: var(--c-good);
+}
+
+.pm-chip--warn > .pm-icon {
+  color: var(--c-warn);
+}
+
+.pm-chip--bad > .pm-icon {
+  color: var(--c-bad);
+}
+
+.pm-chip--info > .pm-icon {
+  color: var(--c-info);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Progress bar                                                               */
+/* -------------------------------------------------------------------------- */
+
+.pm-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--pm-space-2);
+  min-width: 0;
+}
+
+.pm-progress__track {
+  position: relative;
+  flex: 1 1 auto;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--c-fill3);
+  overflow: hidden;
+}
+
+.pm-progress--thin .pm-progress__track {
+  height: 3px;
+  border-radius: 1.5px;
+}
+
+/* The fill always spans the whole track; --pm-cut hides the part not reached yet. */
+.pm-progress__fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--c-fill);
+  -webkit-clip-path: inset(0 var(--pm-cut, 100%) 0 0 round 2px);
+  clip-path: inset(0 var(--pm-cut, 100%) 0 0 round 2px);
+  transition:
+    clip-path var(--pm-dur-leave) linear,
+    -webkit-clip-path var(--pm-dur-leave) linear;
+}
+
+.pm-progress__value {
+  flex: none;
+  min-width: 2.75em;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  line-height: 1.1;
+  text-align: right;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Meter (HUD resource)                                                       */
+/* -------------------------------------------------------------------------- */
+
+.pm-meter {
+  /* Colour of the bar and of the warning sign; the levels below change it. */
+  --pm-meter-tone: var(--c-fill);
+  /*
+   * Name left, value right, gauge below. In a column that is too narrow for
+   * name and value side by side the value wraps onto a line of its own, so the
+   * two can never overlap.
+   */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--pm-space-2);
+  row-gap: var(--pm-space-1);
+  min-width: 0;
+  color: var(--c-text1);
+}
+
+.pm-meter[data-level="low"] {
+  --pm-meter-tone: var(--c-warn);
+}
+
+.pm-meter[data-level="critical"],
+.pm-meter[data-level="empty"] {
+  --pm-meter-tone: var(--c-bad);
+}
+
+.pm-meter__head {
+  display: flex;
+  align-items: center;
+  gap: var(--pm-space-1);
+  color: var(--pm-text2);
+}
+
+.pm-meter__label {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* Four icons are in the page; the level decides which one shows (see meter.ts). */
+.pm-meter__icon {
+  display: flex;
+}
+
+.pm-meter__icon .pm-icon {
+  display: none;
+}
+
+.pm-meter[data-level="ok"] .pm-meter__icon [data-for="ok"],
+.pm-meter[data-level="low"] .pm-meter__icon [data-for="low"],
+.pm-meter[data-level="critical"] .pm-meter__icon [data-for="critical"],
+.pm-meter[data-level="empty"] .pm-meter__icon [data-for="empty"] {
+  display: block;
+}
+
+.pm-meter:not([data-level="ok"]) .pm-meter__icon {
+  color: var(--pm-meter-tone);
+}
+
+/* A slow breath, not a flash: the meter's colour and its warning sign already say "critical". */
+.pm-meter[data-level="critical"] .pm-meter__icon {
+  animation: pm-pulse 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes pm-pulse {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.45;
+  }
+}
+
+.pm-meter__value {
+  margin-left: auto;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.pm-meter__unit {
+  margin-left: 1px;
+  color: var(--pm-text2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.pm-meter__track {
+  /* After name and value, although it comes before the value in the page. */
+  order: 1;
+  flex: 1 0 100%;
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--c-fill3);
+  overflow: hidden;
+}
+
+/* Moved with a transform by meter.update(): no layout work while the game runs. */
+.pm-meter__fill {
+  display: block;
+  height: 100%;
+  background: var(--pm-meter-tone);
+  transform-origin: left center;
+}
+
+.pm-meter__pips {
+  order: 1;
+  flex: 1 0 100%;
+  display: flex;
+  gap: 3px;
+}
+
+.pm-meter__pip {
+  flex: 1 1 0;
+  max-width: 20px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--c-fill3);
+}
+
+.pm-meter__pip.is-filled {
+  background: var(--pm-meter-tone);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Slider                                                                     */
+/* -------------------------------------------------------------------------- */
+
+/*
+ * A row of vertical segments, like the level read-out of an instrument: the
+ * filled ones in the tint show the value, the quiet ones what is left. The
+ * native range input lies over the row, invisible: it brings the keyboard and
+ * screen readers, and its focus ring is drawn around the segments.
+ */
+.pm-slider {
+  display: grid;
+  gap: 0;
+  min-width: 0;
+}
+
+.pm-slider__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--pm-space-2);
+}
+
+.pm-slider__head > .pm-icon {
+  align-self: center;
+}
+
+.pm-slider__label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* The read-out: digits of equal width, so the number does not shiver while it changes. */
+.pm-slider__value {
+  flex: none;
+  color: var(--c-text1);
+  font-family: var(--f-mono);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  line-height: 1.1;
+}
+
+.pm-slider__row {
+  display: flex;
+  align-items: center;
+  gap: var(--pm-space-1);
+  /* The ghost step buttons have no visible edge: this lines their icons up with the label. */
+  margin: 0 -12px;
+}
+
+.pm-slider__step {
+  color: var(--pm-text2);
+}
+
+/* The 48 px tall strip that takes the finger; the segments sit in its middle. */
+.pm-slider__track {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 48px;
+  cursor: pointer;
+  /* A vertical swipe still scrolls the page; a sideways one moves the value. */
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* The gaps grow and shrink with the row, so narrow phones keep segments wide enough to see. */
+.pm-slider__segments {
+  display: flex;
+  align-items: stretch;
+  gap: 1.6%;
+  width: 100%;
+  height: 18px;
+  border-radius: 3px;
+}
+
+.pm-slider__segment {
+  flex: 1 1 0;
+  min-width: 2px;
+  border-radius: 2px;
+  background: var(--c-fill2);
+  transition: background-color var(--pm-dur-press) var(--pm-ease);
+}
+
+.pm-slider__segment.is-filled {
+  background: var(--c-accent);
+}
+
+/* Invisible, over the whole strip: only the keyboard and assistive technology use it. */
+.pm-slider__input {
+  -webkit-appearance: none;
+  appearance: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Keyboard focus on the invisible input: the ring goes around the segments. */
+.pm-app .pm-slider__input:focus-visible + .pm-slider__segments {
+  outline: 3px solid var(--c-focus);
+  outline-offset: 5px;
+}
+
+/* Pressed with a finger or the mouse: no ring until a key is used (see slider.ts). */
+.pm-app .pm-slider__track.is-pointer .pm-slider__input:focus-visible + .pm-slider__segments {
+  outline: none;
+}
+
+/* High contrast: every empty segment gets a clear edge, so the row reads as a scale. */
+.pm-app[data-contrast="high"] .pm-slider__segment {
+  background: var(--c-surface1);
+  box-shadow: inset 0 0 0 1px var(--c-lineStrong);
+}
+
+.pm-app[data-contrast="high"] .pm-slider__segment.is-filled {
+  background: var(--c-accent);
+  box-shadow: none;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Segmented control                                                          */
+/* -------------------------------------------------------------------------- */
+
+/* One quiet trough; the selected option is a lighter pill inside it. */
+.pm-segmented {
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+  padding: 2px;
+  border-radius: var(--pm-radius-control);
+  background: var(--c-fill1);
+}
+
+.pm-segmented__option {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 48px;
+  min-height: 44px;
+  margin: 0;
+  padding: var(--pm-space-1) var(--pm-space-2);
+  border: var(--pm-border) solid var(--c-clear);
+  border-radius: 12px;
+  background: none;
+  color: var(--pm-text2);
+  font-family: var(--f-body);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.15;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--pm-dur-leave) var(--pm-ease),
+    color var(--pm-dur-leave) var(--pm-ease),
+    transform var(--pm-dur-press) var(--pm-ease);
+}
+
+/* Selected: a lighter pill, stronger words and a mark before the label (not colour alone). */
+.pm-segmented__option.is-selected {
+  border-color: var(--pm-line);
+  background: var(--c-fill3);
+  color: var(--c-text1);
+  font-weight: 600;
+}
+
+.pm-segmented__option.is-selected::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--c-accentText);
+}
+
+.pm-segmented__option:active {
+  transform: scale(0.97);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Toggle switch                                                              */
+/* -------------------------------------------------------------------------- */
+
+.pm-toggle {
+  -webkit-appearance: none;
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: var(--pm-space-3);
+  width: 100%;
+  min-height: 56px;
+  margin: 0;
+  padding: var(--pm-space-2) 0;
+  border: 0;
+  border-radius: var(--pm-radius-control);
+  background: none;
+  color: var(--c-text1);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.pm-toggle__text {
+  flex: 1 1 auto;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pm-toggle__hint {
+  font-size: 0.875rem;
+  color: var(--pm-text2);
+}
+
+/* The state as a word beside the switch, so colour is never the only sign. */
+.pm-toggle__state {
+  flex: none;
+  min-width: 2em;
+  color: var(--pm-text2);
+  font-family: var(--f-mono);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.1;
+  text-align: right;
+}
+
+/*
+ * The pill keeps one quiet colour; the knob carries the state: a dim grey knob
+ * on the left is off, a knob in the tint on the right is on. Both knobs stand
+ * out from the pill by at least 3 : 1.
+ */
+.pm-toggle__track {
+  position: relative;
+  flex: none;
+  width: 51px;
+  height: 31px;
+  border: var(--pm-border) solid var(--c-hairline-strong);
+  border-radius: 16px;
+  background: var(--c-fill2);
+}
+
+.pm-toggle__knob {
+  position: absolute;
+  top: 50%;
+  left: 3px;
+  width: 23px;
+  height: 23px;
+  margin-top: -11.5px;
+  border-radius: 50%;
+  background: var(--c-lineStrong);
+  transition:
+    transform var(--pm-dur-leave) var(--pm-ease),
+    background-color var(--pm-dur-leave) var(--pm-ease);
+}
+
+.pm-toggle[aria-checked="true"] .pm-toggle__knob {
+  background: var(--c-accent);
+  transform: translateX(20px);
+}
+
+.pm-toggle[aria-checked="true"] .pm-toggle__state {
+  color: var(--c-text1);
+}
+
+/* High contrast: a solid pill with a clear edge, and a lighter knob while off. */
+.pm-app[data-contrast="high"] .pm-toggle__track {
+  border-color: var(--c-lineStrong);
+  background: var(--c-surface1);
+}
+
+.pm-app[data-contrast="high"] .pm-toggle__knob {
+  background: var(--c-text3);
+}
+
+.pm-app[data-contrast="high"] .pm-toggle[aria-checked="true"] .pm-toggle__knob {
+  background: var(--c-accent);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Tabs                                                                       */
+/* -------------------------------------------------------------------------- */
+
+/* The same trough as the segmented control: the selected tab is a lighter pill. */
+.pm-tabs {
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+  padding: 2px;
+  border-radius: var(--pm-radius-control);
+  background: var(--c-fill1);
+}
+
+.pm-tab {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 48px;
+  min-height: 44px;
+  margin: 0;
+  padding: var(--pm-space-1) var(--pm-space-1);
+  border: var(--pm-border) solid var(--c-clear);
+  border-radius: 12px;
+  background: none;
+  color: var(--pm-text2);
+  font-family: var(--f-body);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.15;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--pm-dur-leave) var(--pm-ease),
+    color var(--pm-dur-leave) var(--pm-ease);
+}
+
+.pm-tab.is-selected {
+  border-color: var(--pm-line);
+  background: var(--c-fill3);
+  color: var(--c-text1);
+  font-weight: 600;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Dialog and bottom sheet                                                    */
+/* -------------------------------------------------------------------------- */
+
+.pm-modal {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--pm-space-6) var(--pm-gutter);
+  transition: opacity var(--pm-dur-leave) var(--pm-ease);
+  /* What may lie behind a sheet, for the contrast checks: the scrim over anything. */
+  --pm-under: var(--c-under-regular);
+}
+
+.pm-modal--sheet {
+  align-items: flex-end;
+  /* Keeps the stage's top-right corner free even under the tallest sheet. */
+  padding: 72px 0 0;
+}
+
+.pm-modal.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pm-modal__scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--c-scrim);
+  animation: pm-fade-in var(--pm-dur-enter) var(--pm-ease) both;
+}
+
+/* Regular glass. It slides in without fading, so that the blur is there from the first frame. */
+.pm-dialog {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pm-space-3);
+  width: 100%;
+  max-width: 420px;
+  max-height: 100%;
+  padding: var(--pm-space-6);
+  border: var(--pm-border) solid var(--pm-line);
+  border-radius: var(--pm-radius-sheet);
+  background-color: var(--pm-glass-regular);
+  -webkit-backdrop-filter: var(--pm-blur-regular);
+  backdrop-filter: var(--pm-blur-regular);
+  box-shadow: var(--pm-shadow-float);
+  outline: none;
+  animation: pm-pop-in var(--pm-dur-enter) var(--pm-ease) both;
+}
+
+.pm-dialog--sheet {
+  max-width: none;
+  padding-bottom: max(var(--pm-space-6), env(safe-area-inset-bottom, 0px));
+  border-bottom: 0;
+  border-radius: var(--pm-radius-sheet) var(--pm-radius-sheet) 0 0;
+  box-shadow: var(--pm-shadow-sheet);
+  animation-name: pm-sheet-in;
+}
+
+@keyframes pm-pop-in {
+  from {
+    transform: translateY(16px) scale(0.97);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes pm-sheet-in {
+  from {
+    transform: translateY(48px);
+  }
+  to {
+    transform: none;
+  }
+}
+
+.pm-dialog__icon {
+  display: flex;
+  color: var(--c-accentText);
+}
+
+.pm-dialog--good .pm-dialog__icon {
+  color: var(--c-good);
+}
+
+.pm-dialog--warn .pm-dialog__icon {
+  color: var(--c-warn);
+}
+
+.pm-dialog--bad .pm-dialog__icon {
+  color: var(--c-bad);
+}
+
+.pm-dialog--info .pm-dialog__icon {
+  color: var(--c-info);
+}
+
+.pm-dialog__title {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.016em;
+}
+
+/* Leaves room for the close button beside the title. */
+.pm-dialog__close ~ .pm-dialog__title {
+  padding-right: 44px;
+}
+
+.pm-dialog__close {
+  position: absolute;
+  top: var(--pm-space-3);
+  right: var(--pm-space-3);
+  color: var(--pm-text2);
+}
+
+.pm-dialog__body {
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  color: var(--pm-text2);
+}
+
+.pm-dialog__body p {
+  margin: 0 0 var(--pm-space-3);
+}
+
+.pm-dialog__body > :last-child {
+  margin-bottom: 0;
+}
+
+.pm-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pm-space-2);
+  margin-top: var(--pm-space-3);
+}
+
+/* Side by side when there is room, stacked when there is not. */
+.pm-dialog__actions .pm-button {
+  flex: 1 1 132px;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Toasts                                                                     */
+/* -------------------------------------------------------------------------- */
+
+/* Below the top bar, so that a toast never sits in the top-right corner. */
+.pm-toasts {
+  position: absolute;
+  top: calc(var(--pm-pad-top) + 60px);
+  left: var(--pm-pad-left);
+  right: var(--pm-pad-right);
+  display: grid;
+  justify-items: center;
+  gap: var(--pm-space-2);
+  pointer-events: none;
+}
+
+/* Thick glass: a toast may appear over anything. */
+.pm-toast {
+  display: flex;
+  align-items: center;
+  gap: var(--pm-space-3);
+  width: 100%;
+  max-width: 420px;
+  min-height: 48px;
+  padding: 10px var(--pm-space-4) 10px var(--pm-space-3);
+  border: var(--pm-border) solid var(--pm-line);
+  border-radius: var(--pm-radius-card);
+  background-color: var(--pm-glass-thick);
+  -webkit-backdrop-filter: var(--pm-blur-thick);
+  backdrop-filter: var(--pm-blur-thick);
+  box-shadow: var(--pm-shadow-float);
+  pointer-events: auto;
+  animation: pm-drop-in var(--pm-dur-enter) var(--pm-ease) both;
+  --pm-under: var(--c-under-thick);
+}
+
+/* A second animation, because the first one would hold its end state against a plain transition. */
+.pm-toast.is-leaving {
+  animation: pm-lift-out var(--pm-dur-leave) var(--pm-ease) both;
+}
+
+@keyframes pm-drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pm-lift-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+/* The tone icon, in the tone's colour, on a quiet wash of it. */
+.pm-toast__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--c-info-soft);
+  color: var(--c-info);
+}
+
+.pm-toast--good .pm-toast__icon {
+  background: var(--c-good-soft);
+  color: var(--c-good);
+}
+
+.pm-toast--warn .pm-toast__icon {
+  background: var(--c-warn-soft);
+  color: var(--c-warn);
+}
+
+.pm-toast--bad .pm-toast__icon {
+  background: var(--c-bad-soft);
+  color: var(--c-bad);
+}
+
+.pm-toast__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+
+.pm-toast__action {
+  flex: none;
+  margin: 0 -8px 0 0;
+  color: var(--c-accentText);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Medal                                                                      */
+/* -------------------------------------------------------------------------- */
+
+.pm-medal {
+  display: block;
+  flex: none;
+}
+
+.pm-medal--gold {
+  color: var(--c-highlight);
+}
+
+.pm-medal--silver {
+  color: var(--c-text2);
+}
+
+.pm-medal--bronze {
+  color: var(--c-bronze);
+}
+
+.pm-medal--none {
+  color: var(--c-lineStrong);
+}
+
+.pm-medal__disc {
+  fill: currentColor;
+}
+
+.pm-medal__ribbon {
+  fill: currentColor;
+  opacity: 0.5;
+}
+
+.pm-medal__rim {
+  fill: none;
+  stroke: var(--c-textOnLight);
+  stroke-width: 1;
+  opacity: 0.4;
+}
+
+.pm-medal__dot {
+  fill: var(--c-textOnLight);
+}
+
+/* No medal yet: the same shape as a thin outline. */
+.pm-medal--none .pm-medal__disc,
+.pm-medal--none .pm-medal__ribbon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 1;
+}
+
+/* -------------------------------------------------------------------------- */
+/* High contrast                                                              */
+/* -------------------------------------------------------------------------- */
+
+.pm-app[data-contrast="high"] .pm-progress__track,
+.pm-app[data-contrast="high"] .pm-meter__track,
+.pm-app[data-contrast="high"] .pm-meter__pip {
+  background: var(--c-surface1);
+  box-shadow: inset 0 0 0 1px var(--c-lineStrong);
+}
+
+.pm-app[data-contrast="high"] .pm-meter__pip.is-filled {
+  background: var(--pm-meter-tone);
+}
+
+/* Every control gets a clear edge. */
+.pm-app[data-contrast="high"] .pm-button,
+.pm-app[data-contrast="high"] .pm-icon-button,
+.pm-app[data-contrast="high"] .pm-chip,
+.pm-app[data-contrast="high"] .pm-segmented__option,
+.pm-app[data-contrast="high"] .pm-tab {
+  border-color: var(--c-lineStrong);
+}
+
+.pm-app[data-contrast="high"] .pm-segmented__option.is-selected,
+.pm-app[data-contrast="high"] .pm-tab.is-selected {
+  border-color: var(--c-text1);
+  box-shadow: inset 0 0 0 1px var(--c-text1);
+}
+
+/* Nothing see-through in high contrast: a dialog stands on a solid backdrop. */
+.pm-app[data-contrast="high"] .pm-modal__scrim {
+  background: var(--c-space0);
+}

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#040406" />
+    <meta
+      name="description"
+      content="Four small games about NASA's Psyche mission to a metal-rich asteroid: steer the cruise, aim the Mars flyby, keep a laser link to Earth and plan the science orbits."
+    />
+    <title>Psyche: Pocket Missions</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <style>
+      /* Painted before any script runs, so the page never flashes white. */
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #040406;
+        color: #f5f5f7;
+      }
+      .pm-boot-failure {
+        margin: 0;
+        padding: 32px 24px;
+        font:
+          1rem/1.45 -apple-system,
+          BlinkMacSystemFont,
+          system-ui,
+          "Segoe UI",
+          Roboto,
+          Arial,
+          sans-serif;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <noscript>
+      <p style="padding: 32px 24px; font: 1rem/1.45 system-ui, -apple-system, Arial, sans-serif">
+        Psyche: Pocket Missions is a game and needs JavaScript to run. Please enable JavaScript
+        and reload the page.
+      </p>
+    </noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

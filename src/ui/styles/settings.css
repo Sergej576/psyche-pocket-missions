@@ -1,0 +1,182 @@
+/*
+ * SETTINGS SCREEN: a calm console, not a list of rows.
+ *
+ * One scrolling column of four groups that passes underneath the glass top bar.
+ * Each group is a numbered heading ("01 Sound") on a thin rule, above one panel
+ * of thin glass that is marked at two corners by small ticks, like the frame of
+ * an instrument. Inside a panel the settings stand apart by space alone, without
+ * lines between them; values are read-outs in monospaced digits. The controls
+ * (segmented slider, segmented control, switch, buttons) are kit components and
+ * look the same everywhere in the game.
+ * Colours, materials and layout tokens are explained at the top of base.css.
+ */
+
+.pm-settings__page {
+  gap: var(--pm-space-8);
+  padding-top: var(--pm-space-5);
+  padding-bottom: max(var(--pm-space-8), env(safe-area-inset-bottom, 0px));
+}
+
+/* --- Groups --------------------------------------------------------------- */
+
+/* minmax(0, 1fr): long words wrap instead of widening the column. */
+.pm-settings__section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pm-space-3);
+  min-width: 0;
+}
+
+/* "01  Sound  ————": the number, the name and a thin rule to the edge. */
+.pm-settings__heading {
+  display: flex;
+  align-items: center;
+  gap: var(--pm-space-3);
+  margin: 0;
+  padding: 0 2px;
+  color: var(--c-text1);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.pm-settings__index {
+  flex: none;
+  color: var(--c-accentText);
+  font-family: var(--f-mono);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+.pm-settings__heading-text {
+  flex: none;
+  min-width: 0;
+}
+
+.pm-settings__heading::after {
+  content: "";
+  flex: 1 1 auto;
+  height: 1px;
+  background: var(--c-hairline-strong);
+}
+
+/*
+ * The panel: thin glass with the tighter corners of a control, and a small tick
+ * just outside two of its corners. The rows bring their own vertical padding.
+ */
+.pm-card.pm-settings__card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--pm-space-2);
+  padding-bottom: var(--pm-space-2);
+  border-radius: var(--pm-radius-control);
+}
+
+.pm-settings__card::before,
+.pm-settings__card::after {
+  content: "";
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  pointer-events: none;
+}
+
+.pm-settings__card::before {
+  top: -5px;
+  left: -5px;
+  border-top: var(--pm-border) solid var(--c-lineStrong);
+  border-left: var(--pm-border) solid var(--c-lineStrong);
+}
+
+.pm-settings__card::after {
+  right: -5px;
+  bottom: -5px;
+  border-right: var(--pm-border) solid var(--c-lineStrong);
+  border-bottom: var(--pm-border) solid var(--c-lineStrong);
+}
+
+/* --- Rows ----------------------------------------------------------------- */
+
+.pm-settings__row {
+  display: grid;
+  gap: var(--pm-space-2);
+  min-width: 0;
+  padding: var(--pm-space-2) 0;
+}
+
+/* A switch is a 56 px tall button of its own: it needs little extra room. */
+.pm-settings__row--switch {
+  padding: 0;
+}
+
+/* The slider's 48 px touch strip already leaves air under its segments. */
+.pm-settings__row > .pm-slider {
+  margin-bottom: calc(-1 * var(--pm-space-1));
+}
+
+/* Name above a segmented control: the same size as the label of a slider. */
+.pm-settings__name {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.pm-settings__hint {
+  margin: 0;
+  color: var(--pm-text2);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.pm-settings .pm-toggle__hint {
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+/* The options share the row by the length of their names: "Follow device" needs more room than "On". */
+.pm-settings__choice .pm-segmented__option {
+  flex: 1 1 auto;
+}
+
+/* --- Sound ---------------------------------------------------------------- */
+
+/* Shown while the master volume is at zero: an icon and words, never colour alone. */
+.pm-settings__mute {
+  display: flex;
+  align-items: center;
+  gap: var(--pm-space-2);
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.pm-settings__mute .pm-icon {
+  flex: none;
+  color: var(--c-warn);
+}
+
+/* --- Advanced ------------------------------------------------------------- */
+
+.pm-settings__actions {
+  gap: var(--pm-space-3);
+  padding-top: var(--pm-space-3);
+  padding-bottom: var(--pm-space-3);
+}
+
+/* Long button labels may need two lines on a narrow phone or with larger text. */
+.pm-settings__actions .pm-button__label {
+  min-width: 0;
+}
+
+/* --- High contrast -------------------------------------------------------- */
+
+.pm-app[data-contrast="high"] .pm-settings__heading::after {
+  background: var(--c-lineStrong);
+}
+
+.pm-app[data-contrast="high"] .pm-settings__index {
+  color: var(--c-text1);
+}

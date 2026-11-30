@@ -1,0 +1,60 @@
+/*
+ * Layout helpers for the gallery's own pages (the kit overview and the list of
+ * stories). They are not part of the game. Like the game's style sheets they use
+ * the colour tokens and contain no colour values.
+ */
+
+/* The list of stories (no app is mounted there, so main.ts sets --gal-* itself). */
+.gal-index {
+  overflow: auto;
+  padding: 24px;
+  background: var(--gal-bg);
+  color: var(--gal-text);
+  font:
+    16px / 1.6 system-ui,
+    sans-serif;
+}
+
+.gal-index a {
+  color: var(--gal-link);
+}
+
+/* The kit overview. */
+.gal-section {
+  display: grid;
+  gap: var(--pm-space-3);
+  padding-bottom: var(--pm-space-4);
+  border-bottom: var(--pm-border) solid var(--pm-line);
+}
+
+.gal-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pm-space-2);
+}
+
+.gal-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--pm-space-4) var(--pm-space-3);
+}
+
+.gal-icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: var(--pm-space-3) var(--pm-space-2);
+}
+
+.gal-icon {
+  display: grid;
+  justify-items: center;
+  gap: var(--pm-space-1);
+  text-align: center;
+}
+
+/* Typography specimens stack with a little air between them. */
+.gal-type {
+  display: grid;
+  gap: var(--pm-space-2);
+}

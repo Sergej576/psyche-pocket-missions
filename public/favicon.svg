@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Psyche: Pocket Missions</title>
+  <rect width="64" height="64" rx="15" fill="#0c0d13"/>
+  <path d="M22 25c3-7 13-9 19-5 6 3 7 11 4 17-3 7-12 9-18 6-6-3-8-11-5-18z" fill="#c3c5cd"/>
+  <path d="M22 25c3-7 13-9 19-5-8 0-15 6-16 16-1 4 0 6 1 8-5-4-7-12-4-19z" fill="#878a95"/>
+  <path d="M30 29a3.4 2.6 0 1 0 6.8 0a3.4 2.6 0 1 0-6.8 0z" fill="#878a95"/>
+  <ellipse cx="32" cy="32" rx="25" ry="9" transform="rotate(-24 32 32)" fill="none" stroke="#7cc0ff" stroke-width="2"/>
+  <circle cx="54" cy="21" r="3" fill="#f2c56b"/>
+</svg>

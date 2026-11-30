@@ -1,0 +1,12 @@
+{
+  "name": "Psyche: Pocket Missions",
+  "short_name": "Pocket Missions",
+  "description": "Four small games about NASA's Psyche mission to a metal-rich asteroid.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#040406",
+  "theme_color": "#040406",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

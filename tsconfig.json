@@ -1,0 +1,31 @@
+{
+  // Type-checking only: Vite does the actual transpiling and bundling.
+  "compilerOptions": {
+    // ES2021 is the newest language level fully supported by our minimum browsers
+    // (Chrome 90, Firefox 90, Safari 16.4). Keeping "lib" at ES2021 makes the compiler
+    // reject newer built-ins such as Array.prototype.at() or Object.hasOwn().
+    "target": "ES2021",
+    "lib": ["ES2021", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "types": ["vite/client", "node"],
+    "paths": {
+      "@/*": ["./src/*"]
+    },
+
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": ["src", "tests", "scripts", "vite.config.ts", "playwright.config.ts"]
+}

@@ -1,0 +1,845 @@
+/*
+ * CRUISE CONTROL - the control deck and the glass that floats over the picture.
+ *
+ * The look follows src/ui/styles/base.css (read its top comment first):
+ *  - The deck lies on the game screen's panel of thick glass. Everything on it is
+ *    a fill, never more glass and never an outline: --c-fill1 for a read-out,
+ *    --c-fill2 for a button, --c-fill3 for a button that is switched on.
+ *  - The date ribbon, the status notes and the label of a tapped part float over
+ *    the live scene by themselves: thick glass with the hairline edge.
+ *  - Words are white, in sentence case. Colour sits in a small dot or an icon
+ *    next to them: green = running or fine, orange = needs attention, red = wrong,
+ *    blue = the radio at work, amber = sunlight and "do this now".
+ *
+ * The power gauge reads from left to right on a fixed scale of 0 to 9.5 kW:
+ *   warm wash    the sunlight the arrays deliver right now (the "yellow box")
+ *   amber mark   where that sunlight ends
+ *   soft white   what the systems draw, one block per system
+ *   red          the part of the draw that the sunlight does not cover
+ *
+ * Density (data-density on the deck, chosen from the stage height):
+ *   roomy   780 px and up
+ *   regular 640 to 779 px
+ *   compact under 640 px: everything at the 48 px minimum
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Deck                                                                       */
+/* -------------------------------------------------------------------------- */
+
+.pm-cc-deck {
+  --pm-cc-gap: 8px;
+  --pm-cc-row: 56px;
+  --pm-cc-engine: 52px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pm-cc-gap);
+  padding: 12px var(--pm-pad-right) max(12px, env(safe-area-inset-bottom, 0px)) var(--pm-pad-left);
+  border-top: var(--pm-border) solid var(--pm-line);
+  border-radius: var(--pm-radius-card) var(--pm-radius-card) 0 0;
+  background-color: var(--pm-glass-thick);
+  -webkit-backdrop-filter: var(--pm-blur-thick);
+  backdrop-filter: var(--pm-blur-thick);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.pm-cc-deck[data-density="roomy"] {
+  --pm-cc-gap: 10px;
+  --pm-cc-row: 60px;
+  --pm-cc-engine: 56px;
+}
+
+.pm-cc-deck[data-density="compact"] {
+  --pm-cc-gap: 6px;
+  --pm-cc-row: 48px;
+  --pm-cc-engine: 48px;
+  padding-top: 8px;
+  padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
+}
+
+/*
+ * Inside the app's game screen the panel around the deck already is the glass,
+ * with the side padding and the top edge: the deck then adds none of its own
+ * (it keeps them in hosts without that panel, such as the test sandbox).
+ */
+.pm-game__panel > .pm-cc-deck {
+  padding: 0;
+  border-top: 0;
+  border-radius: 0;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* The panel's 12 px top padding is more than the compact deck can spare. */
+.pm-game__panel > .pm-cc-deck[data-density="compact"] {
+  margin-top: -4px;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Power gauge                                                                */
+/* -------------------------------------------------------------------------- */
+
+.pm-cc-power {
+  padding: 0 2px;
+}
+
+.pm-cc-power__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.pm-cc-power__sun,
+.pm-cc-power__use {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pm-cc-power__sun .pm-icon {
+  align-self: center;
+  color: var(--c-highlight);
+}
+
+.pm-cc-power__label {
+  color: var(--pm-text2);
+  font-weight: 500;
+}
+
+.pm-cc-power__num {
+  color: var(--c-text1);
+  font-size: 0.9375rem;
+}
+
+/* The gauge: a slim track with the sunlight mark standing a little taller. */
+.pm-cc-bar {
+  position: relative;
+  height: 16px;
+  margin-top: 5px;
+}
+
+.pm-cc-bar__track {
+  position: absolute;
+  top: 5px;
+  right: 0;
+  bottom: 5px;
+  left: 0;
+  border-radius: 3px;
+  background: var(--c-fill1);
+  overflow: hidden;
+}
+
+.pm-cc-bar__sun,
+.pm-cc-bar__seg,
+.pm-cc-bar__over,
+.pm-cc-bar__edge {
+  position: absolute;
+  left: 0;
+  width: 0;
+}
+
+.pm-cc-bar__sun,
+.pm-cc-bar__seg,
+.pm-cc-bar__over {
+  top: 0;
+  bottom: 0;
+}
+
+/* The sunlight the arrays deliver: a warm wash that shrinks on the way out. */
+.pm-cc-bar__sun {
+  background: var(--c-highlight);
+  opacity: 0.18;
+}
+
+/* What one system draws. The see-through right edge leaves a hair of a gap between blocks. */
+.pm-cc-bar__seg {
+  border-right: 1px solid var(--c-clear);
+  background: var(--c-fill);
+  background-clip: padding-box;
+}
+
+/* The base load of the flight systems, always on: grey, quieter than what the player sets. */
+.pm-cc-bar__seg[data-load="systems"] {
+  background-color: var(--c-lineStrong);
+}
+
+/* Draw beyond the sunlight: it comes out of the battery. */
+.pm-cc-bar__over {
+  background: var(--c-bad);
+}
+
+/* Where the sunlight ends. */
+.pm-cc-bar__edge {
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -2px;
+  border-radius: 1px;
+  background: var(--c-highlight);
+}
+
+/* The state of the power budget in words, under the gauge. */
+.pm-cc-power__state {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-top: 3px;
+  color: var(--pm-text2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.pm-cc-power__word {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pm-cc-power__icons {
+  flex: none;
+  display: flex;
+}
+
+.pm-cc-power__icons .pm-icon {
+  display: none;
+}
+
+.pm-cc-power__state[data-state="charging"] [data-for="charging"],
+.pm-cc-power__state[data-state="full"] [data-for="full"],
+.pm-cc-power__state[data-state="draining"] [data-for="draining"],
+.pm-cc-power__state[data-state="safe"] [data-for="safe"] {
+  display: block;
+}
+
+/* Something to act on: the words turn white and the icon takes the status colour. */
+.pm-cc-power__state[data-state="draining"],
+.pm-cc-power__state[data-state="safe"] {
+  color: var(--c-text1);
+}
+
+.pm-cc-power__state[data-state="charging"] .pm-cc-power__icons {
+  color: var(--c-good);
+}
+
+.pm-cc-power__state[data-state="draining"] .pm-cc-power__icons {
+  color: var(--c-bad);
+}
+
+.pm-cc-power__state[data-state="safe"] .pm-cc-power__icons {
+  color: var(--c-warn);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Engine                                                                     */
+/* -------------------------------------------------------------------------- */
+
+.pm-cc-engine {
+  display: grid;
+  grid-template-columns: var(--pm-cc-engine) minmax(0, 1fr) var(--pm-cc-engine);
+  gap: 8px;
+  min-height: var(--pm-cc-engine);
+}
+
+.pm-cc-step {
+  min-width: 48px;
+  min-height: var(--pm-cc-engine);
+  padding: 0;
+}
+
+/* The read-out between minus and plus: a quiet fill, not a button. */
+.pm-cc-engine__readout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  padding: 0 16px;
+  border-radius: var(--pm-radius-control);
+  background: var(--c-fill1);
+}
+
+.pm-cc-engine__text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pm-cc-engine__title {
+  color: var(--pm-text2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.pm-cc-engine__line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pm-cc-engine__value {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--c-text1);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Four rising bars, like a signal meter: the engine level. */
+.pm-cc-engine__levels {
+  flex: none;
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 20px;
+}
+
+/* A level the sunlight cannot power is the faintest. */
+.pm-cc-level {
+  display: block;
+  width: 5px;
+  border-radius: 2px;
+  background: var(--c-fill1);
+}
+
+.pm-cc-level[data-level="1"] {
+  height: 8px;
+}
+
+.pm-cc-level[data-level="2"] {
+  height: 12px;
+}
+
+.pm-cc-level[data-level="3"] {
+  height: 16px;
+}
+
+.pm-cc-level[data-level="4"] {
+  height: 20px;
+}
+
+/* A level the sunlight could power. */
+.pm-cc-level[data-fits="true"] {
+  background: var(--c-fill3);
+}
+
+/* A level that is running. */
+.pm-cc-level[data-on="true"] {
+  background: var(--c-fill);
+}
+
+/* Running on the battery: the only time the bars take a colour. */
+.pm-cc-level[data-on="true"][data-fits="false"] {
+  background: var(--c-bad);
+}
+
+.pm-cc-engine__lock {
+  display: none;
+  flex: none;
+  color: var(--c-warn);
+}
+
+.pm-cc-engine.is-locked .pm-cc-engine__lock {
+  display: block;
+}
+
+/* Locked or paused: the words need the room, and the levels do not apply. */
+.pm-cc-engine.is-locked .pm-cc-engine__levels,
+.pm-cc-engine.is-paused .pm-cc-engine__levels {
+  display: none;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Heaters, science, check-in                                                 */
+/* -------------------------------------------------------------------------- */
+
+.pm-cc-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pm-cc-sys {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: var(--pm-cc-row);
+  padding: 6px 8px 6px 11px;
+  border-radius: var(--pm-radius-control);
+  letter-spacing: 0;
+  text-align: left;
+}
+
+/* The name, and a small status light at the far end of its line. */
+.pm-cc-sys__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pm-cc-sys__title {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/*
+ * The status light. Each state sets its colour on the button itself (--pm-cc-light
+ * and the ring around it, --pm-cc-ring): off is a hollow ring, on a green dot.
+ */
+.pm-cc-sys {
+  --pm-cc-light: var(--c-clear);
+  --pm-cc-ring: var(--c-lineStrong);
+  /* The colour of the state line: quieter while the system is off. */
+  --pm-cc-word: var(--pm-text2);
+}
+
+.pm-cc-sys__dot {
+  flex: none;
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pm-cc-light);
+  box-shadow: inset 0 0 0 1.5px var(--pm-cc-ring);
+}
+
+.pm-cc-sys .pm-cc-sys__state {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--pm-cc-word);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pm-cc-sys__draw:not(:empty) {
+  margin-left: 0.3em;
+}
+
+/* Large text: the gauge shows what each system draws. */
+.pm-cc-deck[data-text="large"] .pm-cc-sys__draw {
+  display: none;
+}
+
+/* Phones too narrow for "Low · 0.35 kW" on one line: the same. */
+@media (max-width: 379px) {
+  .pm-cc-sys__draw {
+    display: none;
+  }
+}
+
+/* The narrowest phones: a little less padding and slightly smaller words, so that they fit. */
+@media (max-width: 359px) {
+  .pm-cc-sys {
+    padding-right: 7px;
+    padding-left: 9px;
+  }
+
+  .pm-cc-sys__head {
+    gap: 4px;
+  }
+
+  .pm-cc-sys__title {
+    font-size: 0.875rem;
+  }
+
+  .pm-cc-engine__readout {
+    gap: 8px;
+    padding: 0 12px;
+  }
+
+  .pm-cc-engine__value {
+    font-size: 0.875rem;
+  }
+
+  /*
+   * Large text on the narrowest phones: the words need the whole width. The light
+   * and the level bars give way; the state line and the read-out say the same.
+   */
+  .pm-cc-deck[data-text="large"] .pm-cc-sys__dot,
+  .pm-cc-deck[data-text="large"] .pm-cc-engine__levels {
+    display: none;
+  }
+}
+
+.pm-cc-deck[data-density="compact"] .pm-cc-sys {
+  gap: 1px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+/* Switched on: the selected fill, white words and a green light. */
+.pm-cc-sys[aria-pressed="true"],
+.pm-cc-sys[data-load="heaters"][data-level="1"],
+.pm-cc-sys[data-load="heaters"][data-level="2"] {
+  --pm-cc-light: var(--c-good);
+  --pm-cc-ring: var(--c-good);
+  --pm-cc-word: var(--c-text1);
+  background-color: var(--c-fill3);
+}
+
+/*
+ * The check-in button's light tells how fresh the navigation fix is: green while
+ * it is good, orange when it is getting old, blue while the dish is sending, a
+ * hollow ring while no check-in is possible.
+ */
+.pm-cc-sys[data-load="radio"] {
+  --pm-cc-light: var(--c-good);
+  --pm-cc-ring: var(--c-good);
+}
+
+.pm-cc-sys[data-load="radio"].is-stale {
+  --pm-cc-light: var(--c-warn);
+  --pm-cc-ring: var(--c-warn);
+  --pm-cc-word: var(--c-text1);
+}
+
+.pm-cc-sys[data-load="radio"][aria-disabled="true"] {
+  --pm-cc-light: var(--c-clear);
+  --pm-cc-ring: var(--c-lineStrong);
+}
+
+.pm-cc-sys[data-load="radio"][aria-disabled="true"].is-busy {
+  --pm-cc-light: var(--c-info);
+  --pm-cc-ring: var(--c-info);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Calls for attention                                                        */
+/* -------------------------------------------------------------------------- */
+
+/* One slow breath, never a flash: 2.8 s there and back. */
+@keyframes pm-cc-breathe {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.35;
+  }
+}
+
+/* Sending: the light breathes slowly while the dish talks to Earth. */
+.pm-cc-sys.is-busy .pm-cc-sys__dot {
+  animation: pm-cc-breathe 1.4s ease-in-out infinite alternate;
+}
+
+/* "Press this now": a warm wash, and the icon or the light in amber, breathing. */
+.pm-cc-step.is-calling,
+.pm-cc-sys.is-calling {
+  --pm-cc-light: var(--c-highlight);
+  --pm-cc-ring: var(--c-highlight);
+  background-color: var(--c-highlight-soft);
+}
+
+.pm-cc-step.is-calling .pm-icon {
+  color: var(--c-highlight);
+  animation: pm-cc-breathe 1.4s ease-in-out infinite alternate;
+}
+
+.pm-cc-sys.is-calling .pm-cc-sys__dot {
+  animation: pm-cc-breathe 1.4s ease-in-out infinite alternate;
+}
+
+/* The backup line: the one main action of the deck while the engine is stopped. */
+.pm-cc-backup {
+  justify-content: flex-start;
+  gap: 12px;
+  min-height: var(--pm-cc-engine);
+  padding: 4px 20px;
+  text-align: left;
+}
+
+.pm-cc-backup__text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.pm-cc-backup__label {
+  font-size: 1.0625rem;
+  line-height: 1.2;
+}
+
+.pm-cc-backup__hint {
+  overflow: hidden;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The hint only where it fits on one line; the note over the picture says it too. */
+.pm-cc-deck[data-density="compact"] .pm-cc-backup__hint {
+  display: none;
+}
+
+@media (max-width: 359px) {
+  .pm-cc-backup__hint {
+    display: none;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Glass over the picture                                                     */
+/* -------------------------------------------------------------------------- */
+
+.pm-cc-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/*
+ * The date ribbon: a card of thick glass under the map. The game places it, and
+ * on it the timeline strip (a small canvas of its own) and the header with
+ * today's date and the arrival forecast.
+ */
+.pm-cc-ribbon {
+  position: absolute;
+  border: var(--pm-border) solid var(--pm-line);
+  border-radius: var(--pm-radius-card);
+  background-color: var(--pm-glass-thick);
+  -webkit-backdrop-filter: var(--pm-blur-thick);
+  backdrop-filter: var(--pm-blur-thick);
+  box-shadow: var(--pm-shadow-float);
+}
+
+.pm-cc-ribbon__strip {
+  position: absolute;
+  display: block;
+}
+
+/* Header of the ribbon: today's date and the arrival forecast. */
+.pm-cc-head {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.pm-cc-head__date {
+  flex: none;
+  color: var(--c-text1);
+  font-family: var(--f-display);
+  font-size: 1.0625rem;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.pm-cc-head__eta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--c-text1);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.pm-cc-head__label {
+  color: var(--pm-text2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.pm-cc-head__icons {
+  flex: none;
+  display: flex;
+}
+
+.pm-cc-head__value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pm-cc-head__eta[data-tone="good"] .pm-cc-head__icons {
+  color: var(--c-good);
+}
+
+.pm-cc-head__eta[data-tone="warn"] .pm-cc-head__icons {
+  color: var(--c-warn);
+}
+
+.pm-cc-head__eta[data-tone="bad"] .pm-cc-head__icons {
+  color: var(--c-bad);
+}
+
+/* The narrowest phones: the icon and the words say "arrival" well enough. */
+@media (max-width: 359px) {
+  .pm-cc-head__label {
+    display: none;
+  }
+}
+
+/* Status notes over the spacecraft: capsules of thick glass. */
+.pm-cc-notes {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.pm-cc-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  min-height: 28px;
+  padding: 5px 14px 5px 10px;
+  border: var(--pm-border) solid var(--pm-line);
+  border-radius: 15px;
+  background-color: var(--pm-glass-thick);
+  -webkit-backdrop-filter: var(--pm-blur-thick);
+  backdrop-filter: var(--pm-blur-thick);
+  box-shadow: var(--pm-shadow-float);
+  color: var(--c-text1);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/*
+ * One line where it fits; a long note takes a second line. Where only one note
+ * fits over the spacecraft (data-rows="1") it stays on one line.
+ */
+.pm-cc-note__text {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.pm-cc-notes[data-rows="1"] .pm-cc-note__text {
+  -webkit-line-clamp: 1;
+}
+
+.pm-cc-note__icon {
+  flex: none;
+  color: var(--c-info);
+}
+
+.pm-cc-note[data-tone="good"] .pm-cc-note__icon {
+  color: var(--c-good);
+}
+
+.pm-cc-note[data-tone="warn"] .pm-cc-note__icon {
+  color: var(--c-warn);
+}
+
+.pm-cc-note[data-tone="bad"] .pm-cc-note__icon {
+  color: var(--c-bad);
+}
+
+/* The name of a tapped spacecraft part (its own width, so that it can be kept on screen). */
+.pm-cc-label {
+  position: absolute;
+  width: max-content;
+  padding: 7px 12px;
+  border: var(--pm-border) solid var(--pm-line);
+  border-radius: var(--pm-radius-control);
+  background-color: var(--pm-glass-thick);
+  -webkit-backdrop-filter: var(--pm-blur-thick);
+  backdrop-filter: var(--pm-blur-thick);
+  box-shadow: var(--pm-shadow-float);
+  color: var(--c-text1);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  transform: translateX(-50%);
+  white-space: normal;
+}
+
+/* -------------------------------------------------------------------------- */
+/* High contrast                                                              */
+/* -------------------------------------------------------------------------- */
+
+/* Fills get a clear edge; the buttons take theirs from the kit. */
+.pm-app[data-contrast="high"] .pm-cc-engine__readout,
+.pm-app[data-contrast="high"] .pm-cc-bar__track {
+  box-shadow: inset 0 0 0 1px var(--c-lineStrong);
+}
+
+.pm-app[data-contrast="high"] .pm-cc-bar__track {
+  background: var(--c-surface1);
+}
+
+.pm-app[data-contrast="high"] .pm-cc-bar__sun {
+  background: var(--c-surface3);
+  opacity: 1;
+}
+
+.pm-app[data-contrast="high"] .pm-cc-bar__edge {
+  width: 3px;
+  margin-left: -3px;
+}
+
+/* Every level keeps an outline; one the sunlight cannot power is dashed. */
+.pm-app[data-contrast="high"] .pm-cc-level {
+  border: 1px solid var(--c-lineStrong);
+  background: none;
+}
+
+.pm-app[data-contrast="high"] .pm-cc-level[data-fits="false"] {
+  border-style: dashed;
+}
+
+.pm-app[data-contrast="high"] .pm-cc-level[data-on="true"] {
+  border-color: var(--c-fill);
+  background: var(--c-fill);
+}
+
+.pm-app[data-contrast="high"] .pm-cc-level[data-on="true"][data-fits="false"] {
+  border-color: var(--c-bad);
+  background: var(--c-bad);
+}
+
+.pm-app[data-contrast="high"] .pm-cc-sys[aria-pressed="true"],
+.pm-app[data-contrast="high"] .pm-cc-sys[data-load="heaters"][data-level="1"],
+.pm-app[data-contrast="high"] .pm-cc-sys[data-load="heaters"][data-level="2"] {
+  border-color: var(--c-text1);
+  box-shadow: inset 0 0 0 1px var(--c-text1);
+}

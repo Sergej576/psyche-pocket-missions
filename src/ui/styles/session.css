@@ -1,0 +1,1866 @@
+/*
+ * SESSION SCREENS — the game screen and its layers: the HUD, the briefing, the
+ * pause menu, the outcome screen, the Psyche Info Panel, the loading indicator
+ * and the frame-rate readout. Imported by ui/screens/game-screen.ts.
+ *
+ * Colours, materials, spacing and type follow base.css (read its top comment
+ * first). The game draws across the whole stage; everything else floats above
+ * it as glass: the HUD and the control deck are THICK glass (they lie on the
+ * live scene, so only text1 and text2 and the status colours go on them), the
+ * briefing, pause and outcome sheets are REGULAR glass above the scrim.
+ *
+ * The game screen measures two of its parts and writes the results into custom
+ * properties on .pm-game (see game-screen.ts):
+ *   --pm-hud-height     height of the HUD (it becomes the top of the game's safe area)
+ *   --pm-panel-height   height of the game's control deck at the bottom
+ *
+ * data-phase on .pm-game says which layer is up: briefing, review (the briefing
+ * opened from the pause menu), playing, paused or outcome.
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Game screen                                                                */
+/* -------------------------------------------------------------------------- */
+
+.pm-game {
+  --pm-hud-height: 56px;
+  --pm-panel-height: 0px;
+  display: block;
+  overflow: hidden;
+  /* What may lie behind glass here, for the contrast checks: a live game scene. */
+  --pm-under: var(--c-under-thick);
+}
+
+/* The game draws across the whole stage; the HUD and the panel lie on top. */
+.pm-game__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Until the game has drawn its first picture the stage colours show instead of black. */
+.pm-game[data-status="loading"] .pm-game__canvas {
+  visibility: hidden;
+}
+
+/* Handed to the game: only the elements it marks with pointer-events: auto catch taps. */
+.pm-game__overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/*
+ * The game's control deck: a sheet of thick glass over the bottom of the scene,
+ * with rounded top corners. Its height follows what the game puts in; empty, it
+ * has none. The controls inside are fills (--c-fill1/2/3), never more glass.
+ */
+.pm-game__panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pm-space-2);
+  padding: var(--pm-space-3) var(--pm-pad-right) var(--pm-pad-bottom) var(--pm-pad-left);
+  border-top: var(--pm-border) solid var(--pm-line);
+  border-radius: var(--pm-radius-card) var(--pm-radius-card) 0 0;
+  background-color: var(--pm-glass-thick);
+  -webkit-backdrop-filter: var(--pm-blur-thick);
+  backdrop-filter: var(--pm-blur-thick);
+}
+
+.pm-game__panel:empty {
+  padding: 0;
+  border-top: 0;
+}
+
+/* Covered by the briefing or the outcome sheet: out of sight and out of the Tab order. */
+.pm-game[data-phase="briefing"] .pm-game__panel,
+.pm-game[data-phase="review"] .pm-game__panel,
+.pm-game[data-phase="outcome"] .pm-game__panel {
+  visibility: hidden;
+}
+
+/* Small notice while the game is loading (only when that takes a moment). */
+.pm-game__loading {
+  position: absolute;
+  z-index: 4;
+  top: max(72px, 12%);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: var(--pm-space-2);
+  margin: 0;
+  padding: var(--pm-space-2) var(--pm-space-4);
+  border: var(--pm-border) solid var(--pm-line);
+  border-radius: var(--pm-radius-pill);
+  background-color: var(--pm-glass-thick);
+  -webkit-backdrop-filter: var(--pm-blur-thick);
+  backdrop-filter: var(--pm-blur-thick);
+  color: var(--pm-text2);
+  font-size: 0.875rem;
+  line-height: 1.3;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation: pm-fade-in var(--pm-dur-enter) var(--pm-ease) both;
+}
+
+/* A ring that turns: "busy". With reduced motion it stands still next to its words. */
+.pm-spinner {
+  flex: none;
+  display: block;
+  width: 18px;
+  height: 18px;
+  border: 2px solid currentColor;
+  border-right-color: var(--c-clear);
+  border-radius: 50%;
+  animation: pm-spin 0.9s linear infinite;
+}
+
+@keyframes pm-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* HUD                                                                        */
+/* -------------------------------------------------------------------------- */
+
+/* A strip of thick glass along the top: the scene shows through it, blurred. */
+.pm-hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  padding-top: env(safe-area-inset-top, 0px);
+  border-bottom: var(--pm-border) solid var(--pm-line);
+  background-color: var(--pm-glass-thick);
+  -webkit-backdrop-filter: var(--pm-blur-thick);
+  backdrop-filter: var(--pm-blur-thick);
+}
+
+/* Hidden during the briefing, but still measured: the game's safe area stays put. */
+.pm-game[data-phase="briefing"] .pm-hud,
+.pm-game[data-phase="review"] .pm-hud {
+  visibility: hidden;
+}
+
+/* Top bar: 56 px. The right end stays free inside the portal (--pm-keepout-right). */
+.pm-hud__bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 56px;
+  padding: 0 max(var(--pm-pad-right), var(--pm-keepout-right)) 0 calc(var(--pm-pad-left) - 6px);
+}
+
+.pm-hud__objective {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+/* One line; an objective too long for it ends in "...". */
+.pm-hud__goal {
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.006em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The number keeps its place right after the bar, so the bar never changes length. */
+.pm-hud__progress .pm-progress__value {
+  min-width: 2.6em;
+  color: var(--pm-text2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-align: left;
+}
+
+.pm-hud__readouts {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.pm-hud__clock,
+.pm-hud__score {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.pm-hud__clock {
+  font-size: 1.0625rem;
+}
+
+.pm-hud__clock .pm-icon {
+  color: var(--pm-text2);
+}
+
+.pm-hud__score {
+  color: var(--pm-text2);
+  font-size: 0.875rem;
+}
+
+.pm-hud__score .pm-icon {
+  color: var(--c-highlight);
+}
+
+/*
+ * The meter tray: one row of up to four meters (two rows of two on the narrowest
+ * phones). Each meter: icon and name on top, the gauge and the value below.
+ */
+.pm-hud__tray {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: var(--pm-space-4);
+  row-gap: var(--pm-space-2);
+  padding: 0 var(--pm-pad-right) 10px var(--pm-pad-left);
+}
+
+.pm-hud__tray[data-columns="2"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.pm-hud__tray[data-columns="3"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 359px) {
+  .pm-hud__tray[data-columns="4"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Larger text needs wider meters: four go into two rows a little sooner. */
+@media (max-width: 413px) {
+  .pm-game[data-text="large"] .pm-hud__tray[data-columns="4"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.pm-hud__meter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "head head"
+    "gauge value";
+  align-content: start;
+  align-items: center;
+  column-gap: 6px;
+  row-gap: 5px;
+}
+
+.pm-hud__meter .pm-meter__head {
+  grid-area: head;
+  min-width: 0;
+}
+
+.pm-hud__meter .pm-meter__icon {
+  flex: none;
+}
+
+.pm-hud__meter .pm-meter__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pm-hud__meter .pm-meter__track,
+.pm-hud__meter .pm-meter__pips {
+  grid-area: gauge;
+}
+
+.pm-hud__meter .pm-meter__value {
+  grid-area: value;
+  margin-left: 0;
+  font-size: 0.875rem;
+}
+
+/*
+ * Pips can be counted: they take the whole row and the number is not shown. It
+ * keeps its place, though, so that its row is as tall as a bar meter's and the
+ * gauges of neighbouring meters line up.
+ */
+.pm-hud__meter.pm-meter--pips .pm-meter__pips {
+  grid-column: 1 / -1;
+}
+
+.pm-hud__meter.pm-meter--pips .pm-meter__value {
+  visibility: hidden;
+}
+
+/* A meter that has just entered 'low' or 'critical' dims and returns three times (under 2 Hz). */
+.pm-hud__meter.is-alerting {
+  animation: pm-hud-alert 0.7s ease-in-out 3;
+}
+
+@keyframes pm-hud-alert {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+
+/*
+ * The mission's toasts, docked just above the control deck (or the bottom edge
+ * when a game has no deck). Over the game they are compact capsules: the icon,
+ * one or two short lines and the button ("Open") at the end of the same row.
+ * Only the toast's own button takes touches, so a drag that starts on a toast
+ * still reaches the game underneath.
+ */
+.pm-game__toasts {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  /* Above the deck; above the safe-area padding when a game has no deck. */
+  bottom: calc(max(var(--pm-panel-height), var(--pm-pad-bottom)) + var(--pm-space-2));
+  display: flex;
+  justify-content: center;
+  padding: 0 var(--pm-pad-right) 0 var(--pm-pad-left);
+  pointer-events: none;
+}
+
+.pm-game__toasts .pm-toasts {
+  position: static;
+  width: 100%;
+}
+
+.pm-game__toasts .pm-toast {
+  gap: 10px;
+  width: auto;
+  max-width: min(100%, 400px);
+  min-height: 48px;
+  padding: 0 var(--pm-space-4) 0 9px;
+  border-radius: 24px;
+  pointer-events: none;
+  animation-name: pm-rise-in;
+}
+
+/* With a button the capsule ends in it: the button's 48 px reach to the edge. */
+.pm-game__toasts .pm-toast__action {
+  flex: none;
+  min-height: 48px;
+  margin: 0 -12px 0 auto;
+  padding: 0 var(--pm-space-4) 0 var(--pm-space-2);
+  pointer-events: auto;
+}
+
+.pm-game__toasts .pm-toast.is-leaving {
+  animation-name: pm-dock-out;
+}
+
+/* A docked toast leaves the way it came: downwards, towards the deck. */
+@keyframes pm-dock-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.pm-game__toasts .pm-toast__icon {
+  width: 28px;
+  height: 28px;
+}
+
+.pm-game__toasts .pm-toast__text {
+  padding: 6px 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+/* Below the HUD: milestone banners and the mission's toasts. */
+.pm-hud__feed {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pm-space-2);
+  padding: var(--pm-space-2) var(--pm-pad-right) 0 var(--pm-pad-left);
+  pointer-events: none;
+}
+
+/* A milestone: a capsule of thick glass with a small amber mark. */
+.pm-hud__milestone {
+  display: flex;
+  align-items: center;
+  gap: var(--pm-space-2);
+  max-width: 100%;
+  margin: 0;
+  padding: 9px 16px 9px 12px;
+  border: var(--pm-border) solid var(--pm-line);
+  border-radius: var(--pm-radius-pill);
+  background-color: var(--pm-glass-thick);
+  -webkit-backdrop-filter: var(--pm-blur-thick);
+  backdrop-filter: var(--pm-blur-thick);
+  box-shadow: var(--pm-shadow-float);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.pm-hud__milestone .pm-icon {
+  color: var(--c-highlight);
+}
+
+.pm-hud__milestone.is-entering {
+  animation: pm-drop-in var(--pm-dur-enter) var(--pm-ease) both;
+}
+
+.pm-hud__milestone.is-leaving {
+  animation: pm-lift-out var(--pm-dur-leave) var(--pm-ease) both;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Sheets (briefing and outcome)                                              */
+/* -------------------------------------------------------------------------- */
+
+/*
+ * The outcome is a sheet of REGULAR glass above a scrim, built like the kit's
+ * bottom sheet (.pm-dialog--sheet in kit.css); the pause menu is the same glass
+ * as a centred dialog, and the briefing is a deck of glass cards (see its own
+ * section). A sheet slides in without fading, so that the blur is there from
+ * its first frame.
+ *
+ * Nothing inside a sheet is glass or a bordered box. What belongs together is a
+ * GROUP, a quiet fill (--c-fill1) with the corners of a card, or is set apart by
+ * space and a hairline. Text has four steps: a 22 px title, 17 px headings,
+ * 15 to 16 px for reading and 13 px labels. Colour sits in small icons only:
+ * amber for the goal, blue for what is selected, green, orange and red for status.
+ */
+.pm-outcome__sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  border: var(--pm-border) solid var(--pm-line);
+  border-bottom: 0;
+  border-radius: var(--pm-radius-sheet) var(--pm-radius-sheet) 0 0;
+  background-color: var(--pm-glass-regular);
+  -webkit-backdrop-filter: var(--pm-blur-regular);
+  backdrop-filter: var(--pm-blur-regular);
+  box-shadow: var(--pm-shadow-sheet);
+  /* What may lie behind this glass, for the contrast checks: the scrim over anything. */
+  --pm-under: var(--c-under-regular);
+}
+
+.pm-outcome__sheet.is-entering {
+  animation: pm-sheet-in var(--pm-dur-enter) var(--pm-ease) both;
+}
+
+/* The veil between a sheet and the game behind it. */
+.pm-brief::before,
+.pm-pause__scrim,
+.pm-outcome__scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--c-scrim);
+}
+
+.pm-pause__scrim,
+.pm-outcome__scrim {
+  animation: pm-fade-in var(--pm-dur-enter) var(--pm-ease) both;
+}
+
+/* Headings that receive the focus from code are starting points, not controls. */
+.pm-outcome__heading:focus-visible {
+  outline: none;
+}
+
+.pm-pause__title {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.016em;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Briefing                                                                   */
+/* -------------------------------------------------------------------------- */
+
+/*
+ * A deck of mission cards over the live preview of the game: one card of
+ * REGULAR glass floats at the bottom, the preview stays in sight above it. A
+ * card is a dark picture window, a small label with the count, a big heading,
+ * one line and "More". The player taps or swipes through; the footer holds the
+ * way back, the progress dots and Next (on the last card: "Start mission").
+ */
+
+.pm-brief {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.pm-brief > * {
+  pointer-events: auto;
+}
+
+/*
+ * The scrim of the briefing. It is there at once, without a fade: the game
+ * screen fades in as a whole, and after the pause menu or the outcome screen
+ * the picture is dimmed already.
+ */
+.pm-brief::before {
+  content: "";
+}
+
+/*
+ * Over the preview, top left; the top right stays free for the portal's button.
+ * The arrow floats by itself over the picture, so it is thick glass.
+ */
+.pm-brief .pm-brief__back {
+  position: absolute;
+  top: max(var(--pm-space-2), env(safe-area-inset-top, 0px));
+  left: var(--pm-pad-left);
+  border-color: var(--pm-line);
+  background-color: var(--pm-glass-thick);
+  -webkit-backdrop-filter: var(--pm-blur-thick);
+  backdrop-filter: var(--pm-blur-thick);
+}
+
+/* Pressed or under the pointer the glass stays, with a white wash over it. */
+.pm-brief .pm-brief__back:active {
+  background-color: var(--pm-glass-thick);
+  box-shadow: inset 0 0 0 100vmax var(--c-fill3);
+}
+
+@media (hover: hover) {
+  .pm-brief .pm-brief__back:hover {
+    background-color: var(--pm-glass-thick);
+    box-shadow: inset 0 0 0 100vmax var(--c-fill2);
+  }
+}
+
+/*
+ * "Skip" (or "Done" in the review): a small underlined word at the top right,
+ * level with the back arrow, clear of the portal's corner button.
+ */
+.pm-brief__skip {
+  -webkit-appearance: none;
+  appearance: none;
+  position: absolute;
+  top: max(var(--pm-space-2), env(safe-area-inset-top, 0px));
+  right: max(var(--pm-pad-right), var(--pm-keepout-right));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 48px;
+  margin: 0 calc(-1 * var(--pm-space-2)) 0 0;
+  padding: 0 var(--pm-space-2);
+  border: 0;
+  border-radius: var(--pm-radius-control);
+  background: none;
+  color: var(--c-text1);
+  font-family: var(--f-body);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: opacity var(--pm-dur-press) var(--pm-ease);
+}
+
+.pm-brief__skip:active {
+  opacity: 0.6;
+}
+
+/* The deck: one floating card of regular glass, never under the back arrow. */
+.pm-brief__deck {
+  position: absolute;
+  left: var(--pm-pad-left);
+  right: var(--pm-pad-right);
+  bottom: var(--pm-pad-bottom);
+  display: flex;
+  flex-direction: column;
+  max-width: 460px;
+  max-height: calc(100% - var(--pm-pad-bottom) - 64px - env(safe-area-inset-top, 0px));
+  margin: 0 auto;
+  overflow: hidden;
+  border: var(--pm-border) solid var(--pm-line);
+  border-radius: var(--pm-radius-sheet);
+  background-color: var(--pm-glass-regular);
+  -webkit-backdrop-filter: var(--pm-blur-regular);
+  backdrop-filter: var(--pm-blur-regular);
+  box-shadow: var(--pm-shadow-float);
+  /* What may lie behind this glass, for the contrast checks: the scrim over anything. */
+  --pm-under: var(--c-under-regular);
+}
+
+/* While the longer explanation is open, the card steps back behind its sheet. */
+.pm-brief__deck {
+  transition: opacity var(--pm-dur-enter) var(--pm-ease);
+}
+
+.pm-brief.is-covered .pm-brief__deck {
+  opacity: 0;
+}
+
+.pm-brief__deck.is-entering {
+  animation: pm-rise-in var(--pm-dur-enter) var(--pm-ease) both;
+}
+
+/* The card on screen. A tap on it goes on; a sideways swipe goes on or back. */
+.pm-brief__stage {
+  flex: 1 1 auto;
+  display: grid;
+  min-height: 0;
+  overflow: hidden;
+  cursor: pointer;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.pm-brief__card {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  visibility: hidden;
+}
+
+.pm-brief__card.is-current {
+  visibility: visible;
+}
+
+/* A new card slides a few pixels in from the side it comes from, and fades in. */
+.pm-brief__card.is-in-forward {
+  animation: pm-card-in-forward 360ms var(--pm-ease) both;
+}
+
+.pm-brief__card.is-in-back {
+  animation: pm-card-in-back 360ms var(--pm-ease) both;
+}
+
+@keyframes pm-card-in-forward {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pm-card-in-back {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The picture: a dark window inset in the card, its corners following the card's. */
+.pm-brief__visual {
+  position: relative;
+  flex: none;
+  height: clamp(128px, 27vh, 230px);
+  margin: var(--pm-space-2) var(--pm-space-2) 0;
+  overflow: hidden;
+  border-radius: var(--pm-radius-card);
+  background: var(--c-space1);
+}
+
+.pm-brief__art,
+.pm-brief__diagram {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The spacecraft keeps the bottom of its window free for the name of the lit part. */
+.pm-brief__diagram {
+  height: calc(100% - 32px);
+  margin-top: var(--pm-space-1);
+}
+
+/*
+ * The mission's picture from the menu: a square in the middle of the window,
+ * its sides fading into the dark so that it reads as one picture.
+ */
+.pm-brief__badge {
+  display: block;
+  height: 100%;
+  width: auto;
+  aspect-ratio: 1 / 1;
+  margin: 0 auto;
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    var(--c-clear),
+    var(--c-space0) 22%,
+    var(--c-space0) 78%,
+    var(--c-clear)
+  );
+  mask-image: linear-gradient(
+    90deg,
+    var(--c-clear),
+    var(--c-space0) 22%,
+    var(--c-space0) 78%,
+    var(--c-clear)
+  );
+}
+
+/* The part lit on the hardware card, named at the bottom of the window. */
+.pm-brief__lit {
+  position: absolute;
+  left: var(--pm-space-4);
+  bottom: var(--pm-space-3);
+  display: flex;
+  align-items: center;
+  gap: var(--pm-space-2);
+  margin: 0;
+  color: var(--c-text1);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  pointer-events: none;
+}
+
+.pm-brief__lit::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--c-accentText);
+}
+
+.pm-brief__text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--pm-space-4) var(--pm-space-5) 0;
+}
+
+/* The small label of the card and, on the right, where it is in the deck. */
+.pm-brief__meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--pm-space-3);
+}
+
+.pm-brief__kicker,
+.pm-brief__counter {
+  margin: 0;
+  color: var(--pm-text2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.pm-brief__kicker {
+  min-width: 0;
+}
+
+.pm-brief__counter {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+.pm-brief__heading {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+/* Receives the focus from code: a starting point, not a control. */
+.pm-brief__heading:focus-visible {
+  outline: none;
+}
+
+/* The one line of the card. */
+.pm-brief__line {
+  margin: 0;
+  color: var(--pm-text2);
+  font-size: 1.0625rem;
+  line-height: 1.4;
+}
+
+/* The goal's small amber mark (amber is the colour of what to aim for). */
+.pm-brief__goal-icon {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  margin-right: 6px;
+  vertical-align: -3px;
+  color: var(--c-highlight);
+}
+
+/* "More": a quiet text button, its words in line with the text above. */
+.pm-button.pm-brief__more {
+  align-self: flex-start;
+  margin-left: calc(-1 * var(--pm-space-3));
+  padding-left: var(--pm-space-3);
+  padding-right: var(--pm-space-3);
+  color: var(--c-text1);
+}
+
+.pm-brief__more .pm-icon {
+  width: 18px;
+  height: 18px;
+  color: var(--c-accentText);
+}
+
+/* The footer: back, the progress dots, Next. */
+.pm-brief__foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--pm-space-3);
+  padding: var(--pm-space-2) var(--pm-space-4) var(--pm-space-4);
+}
+
+.pm-brief__previous.is-hidden {
+  visibility: hidden;
+}
+
+.pm-brief__dots {
+  flex: 1 1 auto;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pm-brief__dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--c-fill3);
+  transition:
+    width var(--pm-dur-enter) var(--pm-ease),
+    background-color var(--pm-dur-enter) var(--pm-ease);
+}
+
+.pm-brief__dot.is-current {
+  width: 20px;
+  background: var(--c-fill);
+}
+
+.pm-button.pm-brief__next {
+  flex: none;
+  padding-left: var(--pm-space-6);
+  padding-right: var(--pm-space-5);
+}
+
+/* On the last card the main button takes the place of the dots and of Next. */
+.pm-button.pm-brief__start,
+.pm-button.pm-brief__return {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-left: var(--pm-space-3);
+  padding-right: var(--pm-space-3);
+}
+
+/* "Start mission" while the game is loading: the rocket gives way to a turning ring. */
+.pm-brief__start .pm-spinner {
+  display: none;
+}
+
+.pm-brief__start.is-busy .pm-spinner {
+  display: block;
+}
+
+.pm-brief__start.is-busy .pm-brief__rocket {
+  display: none;
+}
+
+/* Short screens: a smaller picture and heading. */
+@media (max-height: 679px) {
+  .pm-brief__visual {
+    height: clamp(112px, 24vh, 160px);
+  }
+
+  .pm-brief__heading {
+    font-size: 1.5rem;
+  }
+}
+
+/* Larger text: the words get the room, the picture gives it up. */
+.pm-game[data-text="large"] .pm-brief__visual {
+  height: clamp(104px, 20vh, 200px);
+}
+
+.pm-game[data-text="large"] .pm-brief__heading {
+  font-size: 1.5rem;
+}
+
+@media (max-width: 359px) {
+  .pm-brief__text {
+    padding-left: var(--pm-space-4);
+    padding-right: var(--pm-space-4);
+  }
+
+  .pm-brief__foot {
+    gap: var(--pm-space-2);
+    padding-left: var(--pm-space-3);
+    padding-right: var(--pm-space-3);
+  }
+
+  .pm-brief__start .pm-icon,
+  .pm-brief__return .pm-icon {
+    display: none;
+  }
+}
+
+/* High contrast: the window gets an edge, the dots a solid outline. */
+.pm-app[data-contrast="high"] .pm-brief__visual {
+  border: var(--pm-border) solid var(--c-lineStrong);
+}
+
+.pm-app[data-contrast="high"] .pm-brief__dot {
+  background: var(--c-surface1);
+  box-shadow: inset 0 0 0 1px var(--c-lineStrong);
+}
+
+.pm-app[data-contrast="high"] .pm-brief__dot.is-current {
+  background: var(--c-fill);
+}
+
+/* --- The longer explanation behind "More" (a kit sheet with the class pm-brief-more) --- */
+
+.pm-brief-more .pm-brief-more__lead {
+  margin: 0;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+.pm-brief-more__section {
+  display: grid;
+  gap: var(--pm-space-1);
+}
+
+.pm-brief-more__section + .pm-brief-more__section,
+.pm-brief-more__lead + .pm-brief-more__section {
+  margin-top: var(--pm-space-5);
+}
+
+/* The honest note on what the game simplifies: set apart by a hairline. */
+.pm-brief-more__reality {
+  padding-top: var(--pm-space-4);
+  border-top: var(--pm-border) solid var(--pm-line);
+}
+
+.pm-brief-more__heading {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.pm-brief-more .pm-brief-more__text {
+  margin: 0;
+  color: var(--pm-text2);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+/* The parts of this mission: quiet tiles, each with its name and what it is for. */
+.pm-brief-more__parts {
+  display: grid;
+  gap: var(--pm-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pm-brief-more__part {
+  display: grid;
+  gap: 2px;
+  padding: var(--pm-space-3) var(--pm-space-4);
+  border-radius: var(--pm-radius-control);
+  background: var(--c-fill1);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Pause menu                                                                 */
+/* -------------------------------------------------------------------------- */
+
+.pm-pause {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--pm-space-6) var(--pm-gutter);
+}
+
+/*
+ * Regular glass, like the kit's dialog, and small: "Paused" with the clock, the
+ * objective over its bar, a big Resume and four tiles. It moves in without
+ * fading: the blur is there at once.
+ */
+.pm-pause__dialog {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pm-space-4);
+  width: 100%;
+  max-width: 380px;
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--pm-space-5);
+  border: var(--pm-border) solid var(--pm-line);
+  border-radius: var(--pm-radius-sheet);
+  background-color: var(--pm-glass-regular);
+  -webkit-backdrop-filter: var(--pm-blur-regular);
+  backdrop-filter: var(--pm-blur-regular);
+  box-shadow: var(--pm-shadow-float);
+  outline: none;
+  /* What may lie behind this glass, for the contrast checks: the scrim over anything. */
+  --pm-under: var(--c-under-regular);
+}
+
+.pm-pause__dialog.is-entering {
+  animation: pm-pop-in var(--pm-dur-enter) var(--pm-ease) both;
+}
+
+.pm-pause__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pm-space-3);
+  padding: 0 var(--pm-space-1);
+}
+
+/* The clock: an instrument read-out in figures of equal width. */
+.pm-pause__time {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--pm-text2);
+  font-family: var(--f-mono);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  line-height: 1.2;
+}
+
+.pm-pause__time .pm-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.pm-pause__time-value {
+  color: var(--c-text1);
+  font-weight: 600;
+}
+
+/* Where the mission stands: the objective on one line over its bar. */
+.pm-pause__status {
+  display: grid;
+  gap: 6px;
+  padding: 0 var(--pm-space-1);
+}
+
+.pm-pause__objective {
+  overflow: hidden;
+  margin: 0;
+  color: var(--pm-text2);
+  font-size: 0.9375rem;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* How to play, Settings, Restart and Exit: four tiles, an icon over a word. */
+.pm-pause__tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--pm-space-2);
+}
+
+.pm-button.pm-pause__tile {
+  gap: 6px;
+  min-height: 72px;
+  padding: var(--pm-space-2);
+  border-radius: var(--pm-radius-control);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.pm-pause__tile .pm-icon {
+  width: 22px;
+  height: 22px;
+}
+
+/* On short screens the menu tightens up, so that it fits without scrolling down to 568 px. */
+@media (max-height: 679px) {
+  .pm-pause {
+    padding-top: var(--pm-space-4);
+    padding-bottom: var(--pm-space-4);
+  }
+
+  .pm-pause__dialog {
+    gap: var(--pm-space-3);
+    padding: var(--pm-space-4);
+  }
+
+  .pm-button.pm-pause__tile {
+    min-height: 64px;
+  }
+}
+
+/* Inside the portal the dialog stays clear of the portal's button in the top-right corner. */
+@media (max-width: 679px) {
+  .pm-app[data-embedded] .pm-pause {
+    padding-top: 72px;
+  }
+}
+
+/* A button that asks "Really ...? Yes / No" in its own place. The slot keeps its height. */
+.pm-confirm {
+  display: flex;
+  min-height: 50px;
+}
+
+/* A tile that asks "Really ...?" takes the whole row; the other one steps aside. */
+.pm-pause__tiles .pm-confirm {
+  min-height: 72px;
+}
+
+.pm-pause__tiles .pm-confirm.is-asking {
+  grid-column: 1 / -1;
+}
+
+.pm-confirm__trigger {
+  flex: 1 1 auto;
+}
+
+.pm-confirm__question {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--pm-space-2);
+  min-width: 0;
+  padding: 0 var(--pm-space-2);
+  border-radius: var(--pm-radius-control);
+  background: var(--c-fill1);
+  animation: pm-fade-in var(--pm-dur-leave) var(--pm-ease) both;
+}
+
+/* The question stands where the button's name was; the red "Yes" says what is at stake. */
+.pm-confirm__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding-left: var(--pm-space-2);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.pm-confirm__yes,
+.pm-confirm__no {
+  flex: none;
+  min-width: 64px;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Outcome                                                                    */
+/* -------------------------------------------------------------------------- */
+
+.pm-outcome {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+}
+
+/* As tall as the result needs, never taller than the screen below the HUD's top bar. */
+.pm-outcome__sheet {
+  max-height: calc(100% - 56px);
+}
+
+.pm-outcome__body {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* A game result: centred, the medal first, big numbers, few words. */
+.pm-outcome__page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pm-space-4);
+  max-width: 460px;
+  margin: 0 auto;
+  padding: var(--pm-space-6) var(--pm-pad-right) var(--pm-space-3) var(--pm-pad-left);
+  text-align: center;
+}
+
+/* The buttons stay put under the scrolling report, whose cut-off edge fades out above them. */
+.pm-outcome__foot {
+  flex: none;
+  display: flex;
+  gap: var(--pm-space-2);
+  padding: var(--pm-space-3) var(--pm-pad-right) var(--pm-pad-bottom) var(--pm-pad-left);
+}
+
+.pm-outcome__foot .pm-button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-left: var(--pm-space-3);
+  padding-right: var(--pm-space-3);
+}
+
+.pm-outcome__foot .pm-button--primary {
+  flex-grow: 1.25;
+}
+
+/* Where the two labels only just fit, their icons give way. */
+@media (max-width: 359px) {
+  .pm-outcome__foot .pm-icon {
+    display: none;
+  }
+}
+
+@media (max-width: 413px) {
+  .pm-game[data-text="large"] .pm-outcome__foot .pm-icon {
+    display: none;
+  }
+}
+
+/* --- Hero: the medal, then what happened ------------------------------------ */
+
+.pm-outcome__hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pm-space-2);
+}
+
+/* First on screen, after the heading for screen readers (which start at the heading). */
+.pm-outcome__medal {
+  order: -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: var(--pm-space-1);
+}
+
+.pm-outcome__medal-art {
+  position: relative;
+  display: flex;
+}
+
+/* The glints rise from the medal and never catch a tap. */
+.pm-outcome__burst {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  display: block;
+  width: 240px;
+  height: 220px;
+  margin: -140px 0 0 -120px;
+  pointer-events: none;
+}
+
+.pm-outcome__medal-name {
+  margin: 0;
+  color: var(--pm-text2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+/* Two lines in one heading: the result (icon and words), then the title. */
+.pm-outcome__heading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+/* Success or failure: the icon carries the colour, the words stay white. */
+.pm-outcome__status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.pm-outcome__status .pm-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--pm-status);
+}
+
+.pm-outcome[data-result="success"] .pm-outcome__status {
+  --pm-status: var(--c-good);
+}
+
+.pm-outcome[data-result="failure"] .pm-outcome__status {
+  --pm-status: var(--c-bad);
+}
+
+.pm-outcome__title {
+  font-family: var(--f-display);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.pm-outcome__text {
+  max-width: 32ch;
+  margin: 0;
+  color: var(--pm-text2);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+/* --- Score: one big number ---------------------------------------------------- */
+
+.pm-outcome__score {
+  display: grid;
+  justify-items: center;
+  gap: var(--pm-space-2);
+  padding: var(--pm-space-4);
+  border-radius: var(--pm-radius-card);
+  background: var(--c-fill1);
+}
+
+.pm-outcome__score-line {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin: 0;
+}
+
+.pm-outcome__score-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--pm-text2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+/* The star of the score is amber, as in the HUD. */
+.pm-outcome__score-label .pm-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--c-highlight);
+}
+
+/* The counting number and an invisible copy of the final one share a cell: the width never jumps. */
+.pm-outcome__number {
+  display: inline-grid;
+  font-family: var(--f-display);
+  font-size: 3rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.pm-outcome__sizer,
+.pm-outcome__count {
+  grid-area: 1 / 1;
+  text-align: center;
+}
+
+.pm-outcome__sizer {
+  visibility: hidden;
+}
+
+.pm-outcome__best {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pm-space-2);
+  margin: 0;
+}
+
+.pm-outcome__previous {
+  color: var(--pm-text2);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  line-height: 1.25;
+}
+
+/* On short screens the result tightens up: a smaller medal and score, less space. */
+@media (max-height: 679px) {
+  .pm-outcome__page {
+    gap: var(--pm-space-3);
+    padding-top: var(--pm-space-4);
+  }
+
+  .pm-outcome__medal-art .pm-medal {
+    width: 60px;
+    height: 60px;
+  }
+
+  .pm-outcome__title {
+    font-size: 1.5rem;
+  }
+
+  .pm-outcome__score {
+    padding: var(--pm-space-3);
+  }
+
+  .pm-outcome__number {
+    font-size: 2.5rem;
+  }
+}
+
+/* --- Read-outs: an icon and a number each, between thin rules ---------------- */
+
+.pm-outcome__readouts {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  border-top: var(--pm-border) solid var(--pm-line);
+  border-bottom: var(--pm-border) solid var(--pm-line);
+  list-style: none;
+}
+
+.pm-outcome__readout {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px var(--pm-space-1);
+}
+
+.pm-outcome__readout + .pm-outcome__readout {
+  border-left: var(--pm-border) solid var(--pm-line);
+}
+
+.pm-outcome__readout-value {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--f-mono);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  line-height: 1.25;
+}
+
+.pm-outcome__readout-value .pm-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--pm-text2);
+}
+
+.pm-outcome__readout-label {
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--pm-text2);
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* --- Tip: one line with a small amber mark (amber is what to aim for) -------- */
+
+.pm-outcome__tip {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--pm-space-2);
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.pm-outcome__tip .pm-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 3px;
+  color: var(--c-highlight);
+}
+
+/* --- More: the rest of the report, behind one button ------------------------- */
+
+.pm-button.pm-outcome__more-toggle {
+  align-self: center;
+  gap: 4px;
+  color: var(--pm-text2);
+}
+
+/* The chevron of a "More" button turns down while what it shows is open. */
+.pm-chevron {
+  transition: transform var(--pm-dur-leave) var(--pm-ease);
+}
+
+[aria-expanded="true"] > .pm-chevron {
+  transform: rotate(90deg);
+}
+
+.pm-outcome__more {
+  display: grid;
+  gap: var(--pm-space-5);
+  text-align: left;
+}
+
+.pm-outcome__section {
+  display: grid;
+  gap: var(--pm-space-2);
+}
+
+.pm-outcome__section .pm-label {
+  margin: 0;
+  padding: 0 var(--pm-space-1);
+}
+
+/* The game's own numbers: small tiles, the value over its name. */
+.pm-outcome__stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--pm-space-2);
+  margin: 0;
+}
+
+.pm-outcome__stat {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px var(--pm-space-3);
+  border-radius: var(--pm-radius-control);
+  background: var(--c-fill1);
+}
+
+.pm-outcome__stat dt {
+  color: var(--pm-text2);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+
+.pm-outcome__stat-value {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  line-height: 1.3;
+}
+
+/* Practised, so the ticks are green. */
+.pm-outcome__checks {
+  display: grid;
+  gap: var(--pm-space-2);
+  margin: 0;
+  padding: 0 var(--pm-space-1);
+  list-style: none;
+}
+
+.pm-outcome__check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--pm-text2);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.pm-outcome__check .pm-icon {
+  flex: none;
+  margin-top: 1px;
+  color: var(--c-good);
+}
+
+/* The log entries: rows in one group; each opens the Psyche Info Panel. */
+.pm-outcome__notes {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--pm-radius-card);
+  background: var(--c-fill1);
+  list-style: none;
+}
+
+.pm-outcome__notes > li + li {
+  border-top: var(--pm-border) solid var(--pm-line);
+}
+
+.pm-button.pm-outcome__note {
+  justify-content: flex-start;
+  gap: var(--pm-space-3);
+  min-height: 52px;
+  padding: var(--pm-space-2) var(--pm-space-4);
+  border-radius: 0;
+  background: none;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0;
+  text-align: left;
+}
+
+.pm-outcome__note .pm-button__label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.pm-outcome__note .pm-icon {
+  color: var(--pm-text2);
+}
+
+.pm-button.pm-outcome__note:active {
+  background-color: var(--c-fill2);
+  transform: none;
+}
+
+@media (hover: hover) {
+  .pm-button.pm-outcome__note:hover {
+    background-color: var(--c-fill1);
+  }
+}
+
+/* The group cuts off what reaches over its edge: the focus ring is drawn inside the row. */
+.pm-button.pm-outcome__note:focus-visible {
+  outline-offset: -3px;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Psyche Info Panel (a kit dialog with the class pm-info)                    */
+/* -------------------------------------------------------------------------- */
+
+/* The kind of fact: its icon in a round fill, then its name. */
+.pm-info__tag {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--pm-text2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.pm-info__glyph {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--c-fill2);
+  color: var(--c-text1);
+}
+
+/* The part the fact is about, outlined on a still drawing: a dark window in the dialog. */
+.pm-info__figure {
+  margin: 0 0 var(--pm-space-1);
+  overflow: hidden;
+  border-radius: var(--pm-radius-control);
+  background: var(--c-space1);
+}
+
+.pm-info__canvas {
+  display: block;
+  width: 100%;
+  height: 132px;
+}
+
+/* The fact in one sentence. */
+.pm-info .pm-info__short {
+  margin: 0;
+  color: var(--c-text1);
+  font-size: 1.0625rem;
+  line-height: 1.45;
+}
+
+.pm-info__toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pm-space-2);
+  margin-top: var(--pm-space-1);
+}
+
+.pm-button.pm-info__toggle {
+  gap: 4px;
+  padding-right: var(--pm-space-3);
+}
+
+/* On short screens the drawing gives up some of its height to the words. */
+@media (max-height: 679px) {
+  .pm-info__canvas {
+    height: 96px;
+  }
+}
+
+.pm-info .pm-info__text {
+  margin: var(--pm-space-1) 0 0;
+  color: var(--pm-text2);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+/* Where the fact comes from: links that open in a new tab. */
+.pm-info__sources {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A link is the tint and the "new tab" arrow; the underline comes with the pointer. */
+.pm-info__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: var(--pm-space-1) 0;
+  border-radius: 6px;
+  color: var(--c-accentText);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  text-decoration: none;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  touch-action: manipulation;
+}
+
+.pm-info__link .pm-icon {
+  flex: none;
+}
+
+@media (hover: hover) {
+  .pm-info__link:hover {
+    text-decoration: underline;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Frame-rate readout                                                         */
+/* -------------------------------------------------------------------------- */
+
+/* A tiny capsule of thick glass in the bottom-left corner of the scene, in figures of equal width. */
+.pm-fps {
+  position: absolute;
+  z-index: 9;
+  left: var(--pm-pad-left);
+  bottom: max(calc(var(--pm-panel-height) + var(--pm-space-2)), var(--pm-pad-bottom));
+  margin: 0;
+  padding: 3px 10px;
+  border: var(--pm-border) solid var(--pm-line);
+  border-radius: var(--pm-radius-pill);
+  background-color: var(--pm-glass-thick);
+  -webkit-backdrop-filter: var(--pm-blur-thick);
+  backdrop-filter: var(--pm-blur-thick);
+  color: var(--pm-text2);
+  font-family: var(--f-mono);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+  --pm-under: var(--c-under-thick);
+}
+
+/* -------------------------------------------------------------------------- */
+/* High contrast                                                              */
+/* -------------------------------------------------------------------------- */
+
+/* Nothing see-through: the sheets and the menu stand on a solid backdrop. */
+.pm-app[data-contrast="high"] .pm-brief::before,
+.pm-app[data-contrast="high"] .pm-pause__scrim,
+.pm-app[data-contrast="high"] .pm-outcome__scrim {
+  background: var(--c-space0);
+}
+
+/* Every control gets a clear edge (the kit does the same for its buttons). */
+.pm-app[data-contrast="high"] .pm-outcome__notes {
+  border: var(--pm-border) solid var(--c-lineStrong);
+}
+
+/* The rows of the mission notes share the edge of their group and the lines between them. */
+.pm-app[data-contrast="high"] .pm-button.pm-outcome__note {
+  border-color: var(--c-clear);
+}
+
+.pm-app[data-contrast="high"] .pm-info__link {
+  text-decoration: underline;
+}

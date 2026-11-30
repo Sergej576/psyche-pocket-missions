@@ -1,0 +1,602 @@
+/*
+ * GRAVITY ASSIST - the control deck and the text that floats over the scene.
+ *
+ * The look follows src/ui/styles/base.css (read its top comment first):
+ *  - The deck lies inside the game's panel, which already is thick glass. What
+ *    goes on it is plain text and fills (--c-fill2 for a button, --c-fill3 while
+ *    it is held): never more glass, never an outline.
+ *  - The intro banner and the flyby card float over the live scene by
+ *    themselves: thick glass with the hairline edge and the soft float shadow.
+ *  - Sentence case, the system font, no letter-spacing tricks. Amber (highlight)
+ *    marks the goal: the stars. Blue (accentText) marks what the player does:
+ *    the arrow of a nudge button while it pushes. Orange and red appear only as
+ *    the icon of a warning; the word next to it stays white.
+ *
+ * Every class starts with "pm-ga-". Colours come only from the --c-* tokens.
+ * Flat CSS only: no nesting, :has(), container queries or color-mix().
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Control deck                                                               */
+/* -------------------------------------------------------------------------- */
+
+.pm-ga-deck {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pm-space-2);
+  pointer-events: auto;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* The forecast line: stars (or a warning), the boost and the height of the pass. */
+.pm-ga-forecast {
+  display: flex;
+  align-items: center;
+  gap: var(--pm-space-2);
+  min-width: 0;
+  min-height: 24px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* Stars are the goal: amber. One that is not earned yet is a faint outline. */
+.pm-ga-stars {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  color: var(--c-highlight);
+}
+
+.pm-ga-star {
+  fill: none;
+  opacity: 0.45;
+}
+
+.pm-ga-star.is-on {
+  fill: currentColor;
+  opacity: 1;
+}
+
+.pm-ga-forecast__main {
+  flex: none;
+  color: var(--c-text1);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.pm-ga-forecast__detail {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--pm-text2);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+}
+
+/* A warning: the icon takes the colour, the word stays white (never colour alone). */
+.pm-ga-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 0 10px 0 var(--pm-space-2);
+  border-radius: var(--pm-radius-pill);
+  background: var(--c-fill2);
+  color: var(--c-text1);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.pm-ga-chip .pm-icon {
+  color: var(--c-bad);
+}
+
+.pm-ga-chip.is-warn .pm-icon {
+  color: var(--c-warn);
+}
+
+/* The two hold buttons with the nudge-power gauge between them. */
+.pm-ga-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--pm-space-2);
+  align-items: stretch;
+}
+
+.pm-ga-nudge {
+  min-height: 56px;
+  padding-left: var(--pm-space-2);
+  padding-right: var(--pm-space-2);
+  -webkit-touch-callout: none;
+}
+
+/* Pressed by a key or a finger on the scene: looks exactly like a held button. */
+.pm-ga-nudge.is-echo {
+  background-color: var(--c-fill3);
+  transform: scale(0.97);
+}
+
+/* While it pushes, the arrow of the button is the blue of the thruster. */
+.pm-ga-nudge.is-held .pm-icon,
+.pm-ga-nudge.is-echo .pm-icon {
+  color: var(--c-accentText);
+}
+
+/* First play: the buttons breathe slowly until the first nudge. */
+.pm-ga-deck.is-hinting .pm-ga-nudge {
+  animation: pm-ga-hint 2.4s ease-in-out infinite;
+}
+
+@keyframes pm-ga-hint {
+  0%,
+  100% {
+    background-color: var(--c-fill2);
+  }
+  50% {
+    background-color: var(--c-fill3);
+  }
+}
+
+/* Nudge power: its name, the share that is left, a thin gauge and when it locks. */
+.pm-ga-power {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--pm-space-1);
+  min-width: 0;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.pm-ga-power__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  column-gap: 6px;
+  row-gap: 2px;
+}
+
+.pm-ga-power__label {
+  color: var(--pm-text2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.pm-ga-power__value {
+  color: var(--c-text1);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+/* An instrument gauge: ten segments; the lit ones are the power that is left. */
+.pm-ga-power__track {
+  position: relative;
+  display: block;
+  height: 6px;
+  margin: 2px 0;
+  overflow: hidden;
+  border-radius: 1px;
+  background: var(--c-fill3);
+  -webkit-mask-image: repeating-linear-gradient(
+    90deg,
+    var(--c-space0) 0,
+    var(--c-space0) calc(10% - 2px),
+    var(--c-clear) calc(10% - 2px),
+    var(--c-clear) 10%
+  );
+  mask-image: repeating-linear-gradient(
+    90deg,
+    var(--c-space0) 0,
+    var(--c-space0) calc(10% - 2px),
+    var(--c-clear) calc(10% - 2px),
+    var(--c-clear) 10%
+  );
+}
+
+.pm-ga-power__fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--c-fill);
+  transform-origin: left center;
+}
+
+.pm-ga-power__note {
+  color: var(--pm-text2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Over the scene: intro banner and flyby card                                */
+/* -------------------------------------------------------------------------- */
+
+/*
+ * The layer covers the play area between the HUD and the deck (the game writes
+ * --pm-ga-top, --pm-ga-bottom and --pm-ga-center, all in px of the canvas). The
+ * banner or the card is centred on --pm-ga-center: the two spacers take the room
+ * that is left over above or below, and give it back when the card is too tall
+ * for that, so it can never reach under the HUD or the deck. --pm-ga-reserve
+ * keeps the top of the area free as well.
+ */
+.pm-ga-overlay {
+  --pm-ga-reserve: 0px;
+  --pm-ga-middle: calc(var(--pm-ga-center, 50%) - var(--pm-ga-top, 0px) - var(--pm-ga-reserve));
+  position: absolute;
+  top: var(--pm-ga-top, 0px);
+  right: 0;
+  bottom: var(--pm-ga-bottom, 0px);
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--pm-ga-reserve) var(--pm-gutter) 0;
+  pointer-events: none;
+}
+
+.pm-ga-overlay::before,
+.pm-ga-overlay::after {
+  content: "";
+  flex: 0 1 0px;
+}
+
+.pm-ga-overlay::before {
+  flex-basis: max(0px, calc(2 * var(--pm-ga-middle) - 100%));
+}
+
+.pm-ga-overlay::after {
+  flex-basis: max(0px, calc(100% - 2 * var(--pm-ga-middle)));
+}
+
+/* A result card that comes with a milestone leaves room for it below the HUD. */
+.pm-ga-overlay.is-reserve {
+  --pm-ga-reserve: 52px;
+}
+
+/* Thick glass: both lie on the live scene. */
+.pm-ga-banner,
+.pm-ga-card {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 300px;
+  max-width: 100%;
+  max-height: calc(100% - 2 * var(--pm-space-2));
+  margin: var(--pm-space-2) 0;
+  overflow: hidden;
+  border: var(--pm-border) solid var(--pm-line);
+  border-radius: var(--pm-radius-card);
+  background-color: var(--pm-glass-thick);
+  -webkit-backdrop-filter: var(--pm-blur-thick);
+  backdrop-filter: var(--pm-blur-thick);
+  box-shadow: var(--pm-shadow-float);
+  color: var(--c-text1);
+  line-height: 1.2;
+  text-align: center;
+  animation: pm-ga-enter var(--pm-dur-enter) var(--pm-ease) both;
+}
+
+@keyframes pm-ga-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.pm-ga-banner {
+  -webkit-appearance: none;
+  appearance: none;
+  padding: var(--pm-space-4) var(--pm-space-4) 18px;
+  font: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.pm-ga-banner__kicker,
+.pm-ga-card__speed-label {
+  color: var(--pm-text2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.pm-ga-banner__title {
+  font-family: var(--f-display);
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: -0.016em;
+}
+
+.pm-ga-banner__advice {
+  color: var(--pm-text2);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+/* What to do next is the player's own move: the blue tint. */
+.pm-ga-banner__hint {
+  margin-top: 2px;
+  color: var(--c-accentText);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+/* Shrinks while the banner waits, then the approach starts by itself. */
+.pm-ga-banner__timer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--c-fill);
+  opacity: 0.6;
+  transform-origin: left center;
+}
+
+.pm-ga-banner__timer.is-running {
+  animation-name: pm-ga-timer;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+
+@keyframes pm-ga-timer {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.pm-ga-card {
+  padding: 14px var(--pm-space-4);
+  pointer-events: none;
+}
+
+.pm-ga-card__head {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pm-space-2);
+  font-family: var(--f-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.016em;
+}
+
+.pm-ga-card__icon {
+  display: flex;
+}
+
+.pm-ga-card.is-passed .pm-ga-card__icon {
+  color: var(--c-good);
+}
+
+.pm-ga-card.is-missed .pm-ga-card__icon {
+  color: var(--c-bad);
+}
+
+.pm-ga-card__stars {
+  display: inline-flex;
+  gap: var(--pm-space-2);
+  color: var(--c-highlight);
+}
+
+/* The earned stars arrive one after the other: a short fade, nothing bounces. */
+.pm-ga-card__stars .pm-ga-star.is-on {
+  animation: pm-ga-star var(--pm-dur-enter) var(--pm-ease) both;
+  animation-delay: 250ms;
+}
+
+.pm-ga-card__stars .pm-ga-star.is-on:nth-child(2) {
+  animation-delay: 530ms;
+}
+
+.pm-ga-card__stars .pm-ga-star.is-on:nth-child(3) {
+  animation-delay: 810ms;
+}
+
+@keyframes pm-ga-star {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.pm-ga-card__speed {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pm-space-1);
+}
+
+.pm-ga-card__speed-value {
+  font-family: var(--f-display);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.pm-ga-card__detail {
+  color: var(--pm-text2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+/* The other figures: small icon-and-number chips, filled, no outline. */
+.pm-ga-card__facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.pm-ga-card__fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 12px 0 10px;
+  border-radius: var(--pm-radius-pill);
+  background: var(--c-fill2);
+  color: var(--c-text1);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pm-ga-card__fact > .pm-icon:first-child {
+  color: var(--pm-text2);
+}
+
+.pm-ga-card__note {
+  margin: 2px 0 0;
+  color: var(--pm-text2);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+/* During the swing-by the card holds only the speed gained so far. */
+.pm-ga-card:not(.is-result) .pm-ga-card__head,
+.pm-ga-card:not(.is-result) .pm-ga-card__facts {
+  display: none;
+}
+
+/* Short screens: the banner and the card shrink so that more of the scene stays in view. */
+@media (max-height: 700px) {
+  .pm-ga-banner {
+    gap: var(--pm-space-1);
+    padding: var(--pm-space-3) var(--pm-space-3) 14px;
+  }
+
+  .pm-ga-banner__title {
+    font-size: 1.25rem;
+  }
+
+  .pm-ga-banner__advice,
+  .pm-ga-card__note {
+    font-size: 0.875rem;
+    line-height: 1.35;
+  }
+
+  .pm-ga-card {
+    gap: var(--pm-space-1);
+    padding: var(--pm-space-3);
+  }
+
+  .pm-ga-card__head {
+    font-size: 1.125rem;
+  }
+
+  .pm-ga-card__speed-value {
+    font-size: 1.75rem;
+  }
+
+  .pm-ga-card__stars .pm-icon {
+    width: 22px;
+    height: 22px;
+  }
+
+  /*
+   * The swing-by card becomes a capsule at the top of the play area: below Mars
+   * there is no room left between the planet and the toasts above the deck.
+   */
+  .pm-ga-overlay.is-swing {
+    justify-content: flex-start;
+  }
+
+  .pm-ga-overlay.is-swing::before,
+  .pm-ga-overlay.is-swing::after {
+    flex-basis: 0px;
+  }
+
+  .pm-ga-overlay.is-swing .pm-ga-card {
+    flex-direction: row;
+    width: auto;
+    padding: var(--pm-space-2) 18px;
+    border-radius: var(--pm-radius-pill);
+  }
+
+  .pm-ga-overlay.is-swing .pm-ga-card__speed {
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--pm-space-2);
+  }
+
+  .pm-ga-overlay.is-swing .pm-ga-card__speed-value {
+    font-size: 1.375rem;
+  }
+}
+
+/* The shortest phones: the result card tightens up further, so that it stays clear of the toasts. */
+@media (max-height: 600px) {
+  .pm-ga-card {
+    margin: var(--pm-space-1) 0;
+    padding: 10px var(--pm-space-3);
+  }
+
+  .pm-ga-card__stars .pm-icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .pm-ga-card__speed-value {
+    font-size: 1.5rem;
+  }
+
+  .pm-ga-card__fact {
+    min-height: 24px;
+    font-size: 0.8125rem;
+  }
+
+  .pm-ga-card__note {
+    font-size: 0.8125rem;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* High contrast                                                              */
+/* -------------------------------------------------------------------------- */
+
+.pm-app[data-contrast="high"] .pm-ga-star {
+  opacity: 1;
+}
+
+.pm-app[data-contrast="high"] .pm-ga-power__track {
+  background: var(--c-lineStrong);
+}
+
+.pm-app[data-contrast="high"] .pm-ga-card__fact {
+  box-shadow: inset 0 0 0 1px var(--c-lineStrong);
+}
+
+.pm-app[data-contrast="high"] .pm-ga-chip {
+  box-shadow: inset 0 0 0 1px var(--c-lineStrong);
+}
+
+.pm-app[data-contrast="high"] .pm-ga-banner__timer {
+  opacity: 1;
+}

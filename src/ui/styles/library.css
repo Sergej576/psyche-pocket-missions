@@ -1,0 +1,829 @@
+/*
+ * MISSION LIBRARY: the spacecraft explorer, the mission log and the about page.
+ *
+ * The screen is a column: one strip of thick glass at the top that holds the
+ * title row and the tabs, and one panel per tab below it. Each panel scrolls by
+ * itself, so a tab keeps its place while the player looks at another. The
+ * mission log and the about page reach up underneath the glass and blur as they
+ * pass beneath it, like the body of every screen under its top bar (base.css).
+ * In the explorer only the part under the drawing scrolls: the drawing stays in
+ * view and can always be tapped.
+ *
+ * Shared patterns, used by all three tabs:
+ *   .pm-library-heading   the heading above a group, on a thin instrument rule (as in Settings)
+ *   .pm-library-list      a card of thin glass whose rows are divided by hairlines (links)
+ *   .pm-library-link      a row that opens an official page in a new tab
+ *
+ * Colours, materials and layout tokens are explained at the top of base.css.
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Frame: the glass strip with the tabs, and the panels                       */
+/* -------------------------------------------------------------------------- */
+
+.pm-library {
+  /* The tab row under the title: 4 px of air, the 48 px trough, 12 px down to the edge of the glass. */
+  --pm-library-tabs-row: 64px;
+  /* Height of the whole strip: the top bar of base.css and the tab row. */
+  --pm-library-head: calc(var(--pm-topbar-height) + var(--pm-library-tabs-row));
+}
+
+/* The top bar grows by the tab row, so that the title and the tabs share one strip of glass. */
+.pm-library > .pm-topbar {
+  height: var(--pm-library-head);
+  padding-bottom: var(--pm-library-tabs-row);
+}
+
+/*
+ * The tabs lie on the lower part of the strip, below the 60 px corner that must
+ * stay free inside the game portal. They are out of the flow, so the panels can
+ * reach up underneath the glass.
+ */
+.pm-library__tabs {
+  position: absolute;
+  z-index: 3;
+  top: calc(var(--pm-topbar-height) + var(--pm-space-1));
+  left: var(--pm-pad-left);
+  right: var(--pm-pad-right);
+}
+
+/* Tabs as wide as their names, so the longest one ("Mission log") gets the room it needs. */
+.pm-library__tabs .pm-tab {
+  flex: 1 1 auto;
+  white-space: nowrap;
+}
+
+.pm-library__panel {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* The mission log and the about page start under the glass, so that what scrolls up blurs beneath it. */
+.pm-library > .pm-scroll.pm-library__panel {
+  margin-top: calc(-1 * var(--pm-library-head));
+  padding-top: var(--pm-library-head);
+  scroll-padding-top: var(--pm-library-head);
+}
+
+/* Under the glass the top edge needs no fade: the glass blurs what passes beneath it. */
+.pm-library > .pm-scroll.pm-library__panel[data-more="up"] {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.pm-library > .pm-scroll.pm-library__panel[data-more="both"] {
+  -webkit-mask-image: linear-gradient(180deg, var(--c-space0) calc(100% - 24px), var(--c-clear));
+  mask-image: linear-gradient(180deg, var(--c-space0) calc(100% - 24px), var(--c-clear));
+}
+
+/* A whole panel can take the keyboard focus: its ring is drawn inside, where the stage cannot cut it off. */
+.pm-app .pm-library__panel:focus-visible {
+  outline-offset: -3px;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Shared patterns                                                            */
+/* -------------------------------------------------------------------------- */
+
+/* The heading above a group: its name and a thin instrument rule to the edge (as in Settings). */
+.pm-library-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--pm-space-3);
+  margin: 0;
+  padding: 0 2px;
+  color: var(--c-text1);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.pm-library-heading::after {
+  content: "";
+  order: 1;
+  flex: 1 1 auto;
+  min-width: var(--pm-space-4);
+  height: 1px;
+  background: var(--c-hairline-strong);
+}
+
+/*
+ * A list card: thin glass, its rows divided by hairlines. The rows keep the
+ * card's 16 px inset; a row that is a control reaches out to the card's edges,
+ * so that its press wash fills the whole width (the card clips the corners).
+ */
+.pm-library-list {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  border: var(--pm-border) solid var(--pm-line);
+  border-radius: var(--pm-radius-card);
+  background-color: var(--pm-glass-thin);
+  -webkit-backdrop-filter: var(--pm-blur-thin);
+  backdrop-filter: var(--pm-blur-thin);
+}
+
+.pm-library-list > li {
+  margin: 0 var(--pm-space-4);
+}
+
+.pm-library-list > li + li {
+  border-top: var(--pm-border) solid var(--pm-line);
+}
+
+/* A link to an official page: its name in the tint, who published it below, the new-tab sign at the end. */
+.pm-library-link {
+  display: flex;
+  align-items: center;
+  gap: var(--pm-space-3);
+  min-height: 52px;
+  padding: 10px 0;
+  color: var(--c-accentText);
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color var(--pm-dur-press) var(--pm-ease);
+}
+
+.pm-library-link .pm-icon {
+  color: var(--pm-text3);
+}
+
+.pm-library-link__text {
+  flex: 1 1 auto;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pm-library-link__label {
+  line-height: 1.35;
+  overflow-wrap: break-word;
+}
+
+.pm-library-link__detail {
+  color: var(--pm-text3);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+/* In a list a link is a whole row: it reaches the card's edges, its text stays in line with the rest. */
+.pm-library-list .pm-library-link,
+.pm-library-sources .pm-library-link {
+  margin: 0 calc(-1 * var(--pm-space-4));
+  padding: 10px var(--pm-space-4);
+}
+
+.pm-library-link:active {
+  background-color: var(--c-fill2);
+}
+
+@media (hover: hover) {
+  .pm-library-link:hover {
+    background-color: var(--c-fill1);
+  }
+}
+
+.pm-app .pm-library-link:focus-visible {
+  outline-offset: -3px;
+}
+
+/* "Sources" under the description in the explorer's card, below a hairline. */
+.pm-library-sources {
+  display: grid;
+  gap: var(--pm-space-1);
+  margin-top: var(--pm-space-2);
+  padding-top: var(--pm-space-4);
+  border-top: var(--pm-border) solid var(--pm-line);
+}
+
+.pm-library-sources__heading {
+  margin: 0;
+  color: var(--pm-text2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.pm-library-sources__list {
+  margin: 0 0 calc(-1 * var(--pm-space-2));
+  padding: 0;
+  list-style: none;
+}
+
+.pm-library-sources__list > li + li {
+  border-top: var(--pm-border) solid var(--pm-line);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Spacecraft explorer                                                        */
+/* -------------------------------------------------------------------------- */
+
+.pm-explorer {
+  display: flex;
+  flex-direction: column;
+}
+
+/*
+ * The drawing leads: it lies straight on the dark background, framed only by
+ * four small corner ticks, like the view of an instrument. The two ticks at the
+ * top belong to the figure, the two at the bottom to the stage inside it.
+ */
+.pm-explorer__figure {
+  position: relative;
+  flex: none;
+  margin: var(--pm-space-5) var(--pm-pad-right) 0 var(--pm-pad-left);
+}
+
+.pm-explorer__figure::before,
+.pm-explorer__figure::after,
+.pm-explorer__stage::before,
+.pm-explorer__stage::after {
+  content: "";
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+}
+
+.pm-explorer__figure::before {
+  top: 0;
+  left: 0;
+  border-top: var(--pm-border) solid var(--c-lineStrong);
+  border-left: var(--pm-border) solid var(--c-lineStrong);
+}
+
+.pm-explorer__figure::after {
+  top: 0;
+  right: 0;
+  border-top: var(--pm-border) solid var(--c-lineStrong);
+  border-right: var(--pm-border) solid var(--c-lineStrong);
+}
+
+.pm-explorer__stage {
+  position: relative;
+}
+
+.pm-explorer__stage::before {
+  bottom: 0;
+  left: 0;
+  border-bottom: var(--pm-border) solid var(--c-lineStrong);
+  border-left: var(--pm-border) solid var(--c-lineStrong);
+}
+
+.pm-explorer__stage::after {
+  right: 0;
+  bottom: 0;
+  border-right: var(--pm-border) solid var(--c-lineStrong);
+  border-bottom: var(--pm-border) solid var(--c-lineStrong);
+}
+
+/*
+ * The craft is about three and a half times as wide as it is deep, so on a
+ * portrait screen the width decides its size: a box of 5 : 2 fits it with room
+ * for the soft light around the highlighted part.
+ */
+.pm-explorer__canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 1;
+  max-height: 280px;
+  touch-action: manipulation;
+}
+
+.pm-explorer__canvas.is-pointing {
+  cursor: pointer;
+}
+
+/* A quiet instrument label under the view. */
+.pm-explorer__caption {
+  margin: 0;
+  padding: var(--pm-space-2) 2px 0;
+  color: var(--pm-text3);
+  font-family: var(--f-mono);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.pm-explorer__page {
+  gap: var(--pm-space-4);
+  padding-bottom: max(var(--pm-space-8), env(safe-area-inset-bottom, 0px));
+}
+
+/* --- Part chips ----------------------------------------------------------- */
+
+.pm-explorer__parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pm-space-2);
+}
+
+/* Soft capsules, as tall as a finger needs. */
+.pm-explorer__part {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 48px;
+  margin: 0;
+  padding: var(--pm-space-1) var(--pm-space-4);
+  border: var(--pm-border) solid var(--c-clear);
+  border-radius: var(--pm-radius-pill);
+  background-color: var(--c-fill2);
+  color: var(--pm-text2);
+  font-family: var(--f-body);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.15;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  transition:
+    background-color var(--pm-dur-press) var(--pm-ease),
+    color var(--pm-dur-press) var(--pm-ease),
+    transform var(--pm-dur-press) var(--pm-ease);
+}
+
+@media (hover: hover) {
+  .pm-explorer__part:hover {
+    background-color: var(--c-fill3);
+  }
+}
+
+.pm-explorer__part:active {
+  transform: scale(0.97);
+}
+
+/*
+ * Selected: the lighter fill, white words and a small dot of the tint before the
+ * name (not colour alone), as in the segmented control. The name moves 6 px to
+ * the right to make room for the dot, inside the same width: selecting never
+ * changes a chip's size, so nothing re-flows under the player's finger.
+ */
+.pm-explorer__part.is-selected {
+  padding-right: 10px;
+  padding-left: 22px;
+  border-color: var(--pm-line);
+  background-color: var(--c-fill3);
+  color: var(--c-text1);
+}
+
+.pm-explorer__part.is-selected::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 10px;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: var(--c-accentText);
+}
+
+/* --- The card ------------------------------------------------------------- */
+
+/* A kit card (thin glass). It clips the rows of its source links at the corners. */
+.pm-explorer__info {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pm-space-2);
+  overflow: hidden;
+}
+
+/* Before anything is chosen: an icon beside an inviting line. */
+.pm-explorer__info--hint {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--pm-space-3);
+}
+
+.pm-explorer__hint-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--c-fill2);
+  color: var(--c-text1);
+}
+
+.pm-explorer__hint {
+  display: grid;
+  gap: var(--pm-space-1);
+  min-width: 0;
+  padding-top: var(--pm-space-1);
+}
+
+.pm-explorer__hint-text,
+.pm-explorer__purpose,
+.pm-explorer__details {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.pm-explorer__hint-text,
+.pm-explorer__details {
+  color: var(--pm-text2);
+  font-size: 0.9375rem;
+}
+
+.pm-explorer__purpose {
+  font-size: 1rem;
+}
+
+.pm-explorer__name {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.014em;
+}
+
+/* "More about it": the longer story and the sources, one tap away. */
+.pm-explorer__more {
+  display: grid;
+  gap: var(--pm-space-2);
+}
+
+.pm-explorer__more-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--pm-space-1);
+  min-height: 48px;
+  margin: calc(-1 * var(--pm-space-2)) 0;
+  color: var(--c-accentText);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.pm-explorer__more-toggle::-webkit-details-marker {
+  display: none;
+}
+
+.pm-explorer__more-mark {
+  display: flex;
+  transition: transform var(--pm-dur-leave) var(--pm-ease);
+}
+
+.pm-explorer__more[open] .pm-explorer__more-mark {
+  transform: rotate(90deg);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Mission log                                                                */
+/* -------------------------------------------------------------------------- */
+
+.pm-log__page {
+  gap: var(--pm-space-8);
+  padding-top: var(--pm-space-5);
+  padding-bottom: max(var(--pm-space-8), env(safe-area-inset-bottom, 0px));
+}
+
+/* The read-out: a small label, a big count in monospaced digits, a thin bar and one line. */
+.pm-log__summary {
+  display: grid;
+  gap: var(--pm-space-3);
+  padding: 0 2px;
+}
+
+.pm-log__total {
+  margin: 0;
+}
+
+.pm-log__readout {
+  display: grid;
+  gap: var(--pm-space-1);
+}
+
+.pm-log__label {
+  color: var(--pm-text2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.pm-log__figure {
+  font-family: var(--f-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  line-height: 1;
+}
+
+.pm-log__now {
+  color: var(--c-text1);
+  font-size: 3rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.pm-log__all {
+  color: var(--pm-text2);
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+
+.pm-log__note {
+  display: flex;
+  align-items: center;
+  gap: var(--pm-space-2);
+  margin: 0;
+  color: var(--pm-text2);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.pm-log__note .pm-icon {
+  flex: none;
+  color: var(--pm-text2);
+}
+
+/* Every topic discovered: the note's icon turns into a green tick (the words say it too). */
+.pm-log__note.is-complete .pm-icon {
+  color: var(--c-good);
+}
+
+.pm-log__groups {
+  display: grid;
+  gap: var(--pm-space-8);
+}
+
+.pm-log__group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pm-space-3);
+  min-width: 0;
+}
+
+.pm-log__heading-text {
+  min-width: 0;
+}
+
+/* "3/12" at the end of the heading's rule. */
+.pm-log__count {
+  order: 2;
+  flex: none;
+  color: var(--pm-text2);
+  font-family: var(--f-mono);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  white-space: nowrap;
+}
+
+/* The collection: two tiles a row on a phone, more where there is room. */
+.pm-log__tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--pm-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pm-log__item {
+  display: flex;
+  min-width: 0;
+}
+
+/*
+ * A discovered tile: a quiet fill (no glass, so that eighty tiles cost nothing),
+ * the category's glyph and the catalogue number on top, the title below.
+ */
+.pm-log__topic,
+.pm-log__item--locked {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--pm-space-3);
+  min-width: 0;
+  min-height: 104px;
+  padding: var(--pm-space-3);
+  border: var(--pm-border) solid var(--pm-line);
+  border-radius: var(--pm-radius-control);
+}
+
+.pm-log__topic {
+  -webkit-appearance: none;
+  appearance: none;
+  margin: 0;
+  background: var(--c-fill1);
+  color: var(--c-text1);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--pm-dur-press) var(--pm-ease),
+    transform var(--pm-dur-press) var(--pm-ease);
+}
+
+.pm-log__topic:active {
+  background-color: var(--c-fill3);
+  transform: scale(0.98);
+}
+
+@media (hover: hover) {
+  .pm-log__topic:hover {
+    background-color: var(--c-fill2);
+  }
+}
+
+.pm-log__tile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pm-space-2);
+}
+
+.pm-log__glyph,
+.pm-log__lock {
+  display: flex;
+  color: var(--c-text1);
+}
+
+.pm-log__number {
+  color: var(--pm-text2);
+  font-family: var(--f-mono);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  line-height: 1;
+}
+
+.pm-log__title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: break-word;
+}
+
+/* A locked tile: no fill, a dashed edge, a lock and the game that finds it. */
+.pm-log__item--locked {
+  border-style: dashed;
+  color: var(--pm-text2);
+}
+
+.pm-log__item--locked .pm-log__lock,
+.pm-log__item--locked .pm-log__number {
+  color: var(--pm-text3);
+}
+
+.pm-log__locked {
+  min-width: 0;
+}
+
+.pm-log__hint {
+  color: var(--pm-text2);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+/* -------------------------------------------------------------------------- */
+/* About                                                                      */
+/* -------------------------------------------------------------------------- */
+
+/* Calm reading text: sections divided by hairlines, lines no longer than they read well. */
+.pm-about__page {
+  gap: var(--pm-space-8);
+  padding-top: var(--pm-space-6);
+  padding-bottom: max(var(--pm-space-8), env(safe-area-inset-bottom, 0px));
+}
+
+.pm-about__hero,
+.pm-about__section {
+  width: 100%;
+  max-width: 34em;
+}
+
+.pm-about__hero {
+  display: grid;
+  gap: var(--pm-space-3);
+}
+
+/* The title lock-up of the main menu, one size smaller. */
+.pm-about__lockup {
+  display: grid;
+  gap: var(--pm-space-1);
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.pm-about__kicker {
+  color: var(--pm-text2);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.pm-about__title {
+  font-family: var(--f-display);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.pm-about__intro {
+  margin: 0;
+  color: var(--pm-text2);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+/* minmax(0, 1fr): a long word or web address wraps instead of widening the column. */
+.pm-about__section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pm-space-2);
+  min-width: 0;
+}
+
+/* Reading text starts at the page's edge, and so do its headings. */
+.pm-about__section > .pm-library-heading {
+  padding: 0;
+}
+
+.pm-about__names {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  line-height: 1.5;
+}
+
+.pm-about__credits {
+  display: grid;
+  gap: var(--pm-space-3);
+  margin: 0;
+}
+
+.pm-about__credit {
+  display: grid;
+  gap: 1px;
+}
+
+.pm-about__credit dt {
+  color: var(--pm-text3);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.pm-about__credit dd {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.pm-about__text {
+  margin: 0;
+  color: var(--pm-text2);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+/* The sponsor's acknowledgement: reading size, never smaller. The web address in it may break. */
+.pm-about__legal {
+  margin: 0;
+  color: var(--pm-text2);
+  font-size: 1rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* -------------------------------------------------------------------------- */
+/* High contrast                                                              */
+/* -------------------------------------------------------------------------- */
+
+/* Every part chip gets a clear edge, the selected one a heavier white one (as the kit's segmented control). */
+.pm-app[data-contrast="high"] .pm-explorer__part {
+  border-color: var(--c-lineStrong);
+}
+
+.pm-app[data-contrast="high"] .pm-explorer__part.is-selected {
+  border-color: var(--c-text1);
+  box-shadow: inset 0 0 0 1px var(--c-text1);
+}
+
+/* Tiles: a stronger edge; the heading rules become clear lines. */
+.pm-app[data-contrast="high"] .pm-library-heading::after {
+  background: var(--c-lineStrong);
+}
+
+.pm-app[data-contrast="high"] .pm-log__topic {
+  border-color: var(--c-lineStrong);
+}

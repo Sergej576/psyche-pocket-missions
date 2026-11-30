@@ -1,0 +1,430 @@
+/*
+ * LASER LINK - the looks of the control deck and of the text over the playfield.
+ *
+ * Same rules as the shared style sheets (read the top of src/ui/styles/base.css
+ * first): colours only through the --c-* tokens, layout numbers through the
+ * --pm-* tokens, the system font in sentence case, flat CSS that the oldest
+ * supported browsers understand, and every class starts with "pm-ll-".
+ *
+ * Materials:
+ *  - The control deck lies on the game's panel, which is thick glass already. Its
+ *    parts are therefore fills (--c-fill1/2/3), never more glass, and their words
+ *    are text1 or text2. Colour only shows in small marks next to a word (the
+ *    lock pips, the dot of a received file).
+ *  - The banner of a new pass floats over the live scene by itself: thick glass
+ *    with the hairline edge.
+ *  - The two read-outs beside the beam are annotations of the picture, like the
+ *    labels on a chart: text1 and text2 on the dark sky, next to a hairline.
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Control deck: [<] [download] [>]                                           */
+/* -------------------------------------------------------------------------- */
+
+.pm-ll-deck {
+  display: flex;
+  align-items: center;
+  gap: var(--pm-space-2);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* The two buttons steer while they are held: round fills, a little larger than usual. */
+.pm-icon-button.pm-ll-nudge {
+  width: 56px;
+  height: 56px;
+}
+
+/* The download: a resting fill with the file's picture, name, lock and progress. */
+.pm-ll-file {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--pm-space-3);
+  min-width: 0;
+  padding: 10px var(--pm-space-3);
+  border: var(--pm-border) solid var(--c-clear);
+  border-radius: var(--pm-radius-control);
+  background-color: var(--c-fill1);
+}
+
+.pm-ll-thumb {
+  display: block;
+  flex: none;
+  width: 64px;
+  height: 48px;
+  border-radius: 8px;
+  background: var(--c-space2);
+}
+
+.pm-ll-file__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pm-ll-file__name {
+  overflow: hidden;
+  color: var(--c-text1);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.006em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pm-ll-file__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pm-space-2);
+  min-width: 0;
+  margin-top: 3px;
+}
+
+.pm-ll-file__percent {
+  flex: none;
+  color: var(--c-text1);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  line-height: 1.15;
+}
+
+.pm-ll-file__bar {
+  display: block;
+  height: 4px;
+  margin-top: 7px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--c-fill3);
+}
+
+/* Moved with a transform by the deck: no layout work while the game runs. */
+.pm-ll-file__fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--c-fill);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+/* The lock: a word and five pips. The pips give way before the percentage does. */
+.pm-ll-lock {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pm-ll-lock__word {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  color: var(--pm-text2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.pm-ll-lock__pips {
+  display: flex;
+  flex: 0 1 57px;
+  gap: 3px;
+  min-width: 0;
+}
+
+.pm-ll-lock__pip {
+  display: block;
+  flex: 1 1 0;
+  min-width: 3px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--c-fill3);
+  transition: background-color var(--pm-dur-leave) var(--pm-ease);
+}
+
+.pm-ll-lock__pip.is-on {
+  background: var(--c-fill);
+}
+
+/*
+ * Locked, and received: the word gets stronger and a small green dot stands
+ * before it (the colour is never the only sign: the word says it too).
+ */
+.pm-ll-file.is-locked .pm-ll-lock__word,
+.pm-ll-file.is-received .pm-ll-lock__word {
+  color: var(--c-text1);
+  font-weight: 600;
+}
+
+.pm-ll-file.is-locked .pm-ll-lock__word::before,
+.pm-ll-file.is-received .pm-ll-lock__word::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--c-good);
+}
+
+/* Full, the pips say nothing the word does not; once the file is in, the lock no longer matters. */
+.pm-ll-file.is-locked .pm-ll-lock__pips,
+.pm-ll-file.is-received .pm-ll-lock__pips {
+  visibility: hidden;
+}
+
+/* A file has just arrived: the card lights up once, softly, and settles again. */
+.pm-ll-file.is-complete {
+  animation: pm-ll-arrive 1.4s var(--pm-ease) both;
+}
+
+@keyframes pm-ll-arrive {
+  from {
+    background-color: var(--c-fill3);
+  }
+  to {
+    background-color: var(--c-fill1);
+  }
+}
+
+/* High contrast: clear edges instead of faint washes. */
+.pm-app[data-contrast="high"] .pm-ll-file {
+  border-color: var(--c-lineStrong);
+}
+
+.pm-app[data-contrast="high"] .pm-ll-file__bar,
+.pm-app[data-contrast="high"] .pm-ll-lock__pip {
+  background: var(--c-surface1);
+  box-shadow: inset 0 0 0 1px var(--c-lineStrong);
+}
+
+.pm-app[data-contrast="high"] .pm-ll-lock__pip.is-on {
+  background: var(--c-fill);
+}
+
+/* Phones: the usual button size and a smaller picture, so the longest file name fits. */
+@media (max-width: 419px) {
+  .pm-icon-button.pm-ll-nudge {
+    width: 48px;
+    height: 48px;
+  }
+
+  .pm-ll-file {
+    gap: 10px;
+    padding: 10px;
+  }
+
+  .pm-ll-thumb {
+    width: 48px;
+    height: 36px;
+    border-radius: 6px;
+  }
+}
+
+/* The narrowest phones (320 px): the picture makes room for the words. */
+@media (max-width: 359px) {
+  .pm-ll-thumb {
+    display: none;
+  }
+}
+
+/* Larger text needs the room of the picture a little sooner. */
+@media (max-width: 413px) {
+  .pm-game[data-text="large"] .pm-ll-thumb {
+    display: none;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Text over the playfield                                                    */
+/* -------------------------------------------------------------------------- */
+
+.pm-ll-overlay {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/*
+ * The banner of a new pass, in the middle of the open space: a card of thick
+ * glass. It fades and rises a few pixels; nothing else moves.
+ */
+.pm-ll-banner {
+  position: absolute;
+  padding: 14px var(--pm-space-5) var(--pm-space-4);
+  border: var(--pm-border) solid var(--pm-line);
+  border-radius: var(--pm-radius-card);
+  background-color: var(--pm-glass-thick);
+  -webkit-backdrop-filter: var(--pm-blur-thick);
+  backdrop-filter: var(--pm-blur-thick);
+  box-shadow: var(--pm-shadow-float);
+  opacity: 0;
+  text-align: center;
+  transform: translateY(calc(-50% + 6px));
+  transition:
+    opacity var(--pm-dur-leave) var(--pm-ease),
+    transform var(--pm-dur-leave) var(--pm-ease);
+}
+
+.pm-ll-banner.is-visible {
+  opacity: 1;
+  transform: translateY(-50%);
+  transition-duration: var(--pm-dur-enter);
+}
+
+.pm-ll-banner__kicker {
+  color: var(--pm-text2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+
+.pm-ll-banner__title {
+  margin-top: 2px;
+  color: var(--c-text1);
+  font-family: var(--f-display);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.016em;
+}
+
+.pm-ll-banner__date {
+  margin-top: 2px;
+  color: var(--pm-text2);
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+
+/* One short instrument rule between what the pass is and when it starts. */
+.pm-ll-banner__rule {
+  width: 48px;
+  height: var(--pm-border);
+  margin: var(--pm-space-3) auto 10px;
+  background: var(--c-hairline-strong);
+}
+
+.pm-ll-banner__count-label {
+  color: var(--pm-text2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+/* The countdown: one big number. */
+.pm-ll-banner__count {
+  color: var(--c-text1);
+  font-family: var(--f-mono);
+  font-size: 2.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  line-height: 1.1;
+}
+
+/*
+ * The two read-outs beside the beam: distance (left) and light time (right).
+ * Annotations of the picture, each beside a hairline at the outer edge.
+ */
+.pm-ll-chip {
+  position: absolute;
+  padding: 1px 0 1px 10px;
+  border-left: var(--pm-border) solid var(--c-hairline-strong);
+  opacity: 0;
+  transition: opacity var(--pm-dur-enter) var(--pm-ease);
+}
+
+.pm-ll-chip--right {
+  padding: 1px 10px 1px 0;
+  border-right: var(--pm-border) solid var(--c-hairline-strong);
+  border-left: 0;
+  text-align: right;
+}
+
+.pm-app[data-contrast="high"] .pm-ll-chip {
+  border-color: var(--c-lineStrong);
+}
+
+/* Very short screens leave the read-outs out: the open space is needed for the beam. */
+.pm-ll-overlay.is-compact .pm-ll-chip {
+  display: none;
+}
+
+/* The read-outs give way to the banner while a pass is being set up. */
+.pm-ll-overlay.is-chips-visible .pm-ll-chip {
+  opacity: 1;
+}
+
+.pm-ll-overlay.is-chips-visible.is-banner-visible .pm-ll-chip {
+  opacity: 0;
+}
+
+.pm-ll-chip__kicker {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--pm-text2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.pm-ll-chip--right .pm-ll-chip__kicker {
+  flex-direction: row-reverse;
+}
+
+/* The numbers are read-outs: digits of equal width that do not jump. */
+.pm-ll-chip__value {
+  margin-top: 2px;
+  color: var(--c-text1);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.pm-ll-chip__line {
+  margin-top: 1px;
+  color: var(--pm-text2);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+
+/* Very short screens: a slimmer banner (and no read-outs, see above). */
+
+.pm-ll-overlay.is-compact .pm-ll-banner {
+  padding: 10px var(--pm-space-4) var(--pm-space-3);
+}
+
+.pm-ll-overlay.is-compact .pm-ll-banner__title {
+  font-size: 1.125rem;
+}
+
+.pm-ll-overlay.is-compact .pm-ll-banner__date {
+  display: none;
+}
+
+.pm-ll-overlay.is-compact .pm-ll-banner__rule {
+  margin: var(--pm-space-2) auto 6px;
+}
+
+.pm-ll-overlay.is-compact .pm-ll-banner__count {
+  font-size: 1.75rem;
+}

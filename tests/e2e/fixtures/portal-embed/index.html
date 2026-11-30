@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Same viewport as the real portal page: no viewport-fit=cover. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Portal replica - Psyche Capstone game page</title>
+    <!--
+      A replica of the game page of the Psyche Capstone Web-based Game Portal
+      (https://gameportal.missiontopsyche.org/game_page/), measured in November 2026:
+      the game runs in a cross-origin <iframe allowfullscreen> sized by the CSS below,
+      and the portal's own 44 px full-screen button sits over the frame's top-right
+      corner. When the Fullscreen API is missing or refused, the portal falls back to
+      a CSS "full window" class, which is what this replica does.
+
+      Open it from a DIFFERENT host than the game so the frame is cross-origin, e.g.
+        http://127.0.0.1:5173/tests/e2e/fixtures/portal-embed/index.html?game=http://localhost:5173/
+    -->
+    <style>
+      body { margin: 0; background: #140022; color: #fff; font: 16px/1.4 Arial, sans-serif; }
+      header { height: 64px; background: #2f2344; display: flex; align-items: center; padding: 0 16px; }
+      main { padding: 12px; }
+      .game-frame-wrapper { position: relative; }
+      #game-iframe {
+        display: block; width: 100%; height: min(56.25vw, 400px); min-height: 220px;
+        border: 0; border-radius: 1.5rem;
+      }
+      @media (min-width: 768px) { #game-iframe { height: 400px; } }
+      #fullscreen-button {
+        position: absolute; top: 0.75rem; right: 0.75rem; z-index: 5; width: 2.75rem; height: 2.75rem;
+        background: #70c8ff; border: 3px solid #5da7d5; border-radius: 0.5rem; cursor: pointer;
+      }
+      .game-frame-wrapper.game-frame-fullscreen {
+        position: fixed; inset: 0; z-index: 10000; width: 100vw; height: 100vh; background: #000;
+      }
+      .game-frame-wrapper.game-frame-fullscreen #game-iframe { width: 100%; height: 100%; border-radius: 0; }
+      body.game-fullscreen-active { overflow: hidden; }
+      .details { margin-top: 16px; min-height: 900px; }
+    </style>
+  </head>
+  <body>
+    <header>Psyche Capstone Web Based Projects</header>
+    <main>
+      <div id="game-frame-wrapper" class="game-frame-wrapper">
+        <iframe id="game-iframe" title="Game" allowfullscreen></iframe>
+        <button type="button" id="fullscreen-button" aria-label="Toggle fullscreen" aria-pressed="false"></button>
+      </div>
+      <div class="details">Game description, credits and details go here.</div>
+    </main>
+    <script>
+      const params = new URLSearchParams(location.search);
+      const frame = document.getElementById('game-iframe');
+      frame.src = params.get('game') || 'http://localhost:5173/';
+      const wrapper = document.getElementById('game-frame-wrapper');
+      const button = document.getElementById('fullscreen-button');
+      button.addEventListener('click', () => {
+        const on = !wrapper.classList.contains('game-frame-fullscreen');
+        wrapper.classList.toggle('game-frame-fullscreen', on);
+        document.body.classList.toggle('game-fullscreen-active', on);
+        button.setAttribute('aria-pressed', String(on));
+        button.setAttribute('aria-label', on ? 'Exit fullscreen' : 'Toggle fullscreen');
+      });
+    </script>
+  </body>
+</html>

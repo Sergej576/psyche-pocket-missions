@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Same viewport tag as the real portal (note: no viewport-fit=cover). -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Portal mock · UI gallery</title>
+    <!--
+      A stand-in for the game page of the Psyche Capstone game portal
+      (gameportal.missiontopsyche.org), to see our game the way the portal shows it.
+
+      It copies what matters from the portal's page (measured in November 2026):
+      the game sits in an iframe that is 100 % wide and min(56.25vw, 400px) high
+      (at least 220 px; 400 px from 768 px width) with 24 px round corners, and
+      the portal's own 44 px full-screen button lies over the frame's top-right
+      corner. The button puts the frame over the whole window, and stays on top.
+
+      Open  portal.html?story=app               the small frame
+            portal.html?story=app&fullscreen=1  as after pressing the button
+      Every other part of the address is passed on to the gallery page in the frame.
+
+      This file is a test fixture, not part of the game: the colours are the portal's.
+    -->
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #140022;
+        color: #ffffff;
+        font: 16px/1.5 system-ui, sans-serif;
+      }
+      header {
+        padding: 16px 12px;
+        background: #2f2344;
+      }
+      main {
+        padding: 12px;
+      }
+      .game-frame-wrapper {
+        position: relative;
+      }
+      #game-iframe {
+        display: block;
+        width: 100%;
+        height: min(56.25vw, 400px);
+        min-height: 220px;
+        border: 0;
+        border-radius: 1.5rem;
+      }
+      @media (min-width: 768px) {
+        #game-iframe {
+          height: 400px;
+        }
+      }
+      #fullscreen-button {
+        position: absolute;
+        top: 0.75rem;
+        right: 0.75rem;
+        z-index: 5;
+        width: 2.75rem;
+        height: 2.75rem;
+        border: 3px solid #5da7d5;
+        border-radius: 0.5rem;
+        background: #70c8ff;
+        font-size: 1.25rem;
+        line-height: 1;
+      }
+      .game-frame-wrapper.game-frame-fullscreen {
+        position: fixed;
+        inset: 0;
+        z-index: 10000;
+        width: 100vw;
+        height: 100vh;
+        background: #000000;
+      }
+      .game-frame-wrapper.game-frame-fullscreen #game-iframe {
+        width: 100%;
+        height: 100%;
+        border-radius: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <header>Psyche Capstone Web Based Projects (mock)</header>
+    <main>
+      <div id="game-frame-wrapper" class="game-frame-wrapper">
+        <iframe id="game-iframe" title="Game" allowfullscreen></iframe>
+        <button type="button" id="fullscreen-button" aria-label="Toggle fullscreen">&#x26F6;</button>
+      </div>
+      <p>About this game: a mock of the portal's game page.</p>
+    </main>
+    <script>
+      const params = new URLSearchParams(location.search);
+      const wrapper = document.getElementById('game-frame-wrapper');
+      if (params.get('fullscreen') === '1') wrapper.classList.add('game-frame-fullscreen');
+      params.delete('fullscreen');
+      document.getElementById('game-iframe').src = `./index.html?${params.toString()}`;
+      document.getElementById('fullscreen-button').addEventListener('click', () => {
+        wrapper.classList.toggle('game-frame-fullscreen');
+      });
+    </script>
+  </body>
+</html>

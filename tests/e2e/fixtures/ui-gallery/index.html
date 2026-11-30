@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>UI gallery · Psyche: Pocket Missions</title>
+  </head>
+  <body>
+    <!--
+      UI GALLERY: shows one "story" (a screen or a set of components in a known
+      state) with fake services, for visual review and end-to-end tests.
+
+      Start the dev server (npm run dev) and open
+        /tests/e2e/fixtures/ui-gallery/index.html            the list of stories
+        /tests/e2e/fixtures/ui-gallery/index.html?story=kit  one story
+      Flags that work with every story are listed in mock-services.ts
+      (mockOptionsFromUrl), for example &contrast=high&text=large.
+
+      To add stories, create a file in ./stories/ that exports
+        export const stories: StoryMap = { 'my-story': (root, mocks) => { ... } };
+      It is picked up automatically.
+    -->
+    <div id="gallery"></div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
